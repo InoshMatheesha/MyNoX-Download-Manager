@@ -5,6 +5,23 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-01
+
+### Changed
+
+- **Signed programs and installers.** `tools/installer/build.ps1` signs every program, the setup,
+  its uninstaller and the portable .exe with `.private/codesign.pfx` when it exists;
+  `tools/installer/codesign-cert.ps1` makes that certificate. The certificate is self-signed, so
+  Windows SmartScreen can still warn about a new download.
+- Cleanup: the README's second screenshot moved to `docs/images/progress-classic.webp`, the logos
+  from `Logos/` to `art/`, and the unused `assets/` and `tools/release/` folders are gone, as is
+  the unused `mynox-mcp` workspace dependency.
+
+### Fixed
+
+- `build.ps1` passed a sign command holding quoted paths to Inno Setup broken in two; it now writes
+  them as Inno Setup's `$q`, so signing works from Windows PowerShell and in `release.yml`.
+
 ## [1.0.6] - 2026-11-21
 
 ### Changed

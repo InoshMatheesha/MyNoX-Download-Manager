@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "1.0.6"
+version = "1.0.7"
 edition = "2024"
 rust-version = "1.95"
 license = "GPL-3.0-or-later"
@@ -19,7 +19,6 @@ mynox-extract = { path = "crates/extract" }
 mynox-geo = { path = "crates/geo" }
 mynox-ipc = { path = "crates/ipc" }
 mynox-labserver = { path = "crates/labserver" }
-mynox-mcp = { path = "crates/mcp" }
 mynox-remote = { path = "crates/remote" }
 mynox-tools = { path = "crates/tools" }
 mynox-torrent = { path = "crates/torrent" }

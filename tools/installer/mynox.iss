@@ -9,7 +9,7 @@
 ; Windows Credential Manager (mynox --forget-sign-ins).
 
 #ifndef AppVersion
-  #define AppVersion "1.0.6"
+  #define AppVersion "1.0.7"
 #endif
 #define AppName "MyNoX Download Manager"
 #define AppExe "mynox.exe"

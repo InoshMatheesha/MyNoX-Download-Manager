@@ -6,6 +6,12 @@ are in [CHANGELOG.md](CHANGELOG.md). Ideas and bug reports are welcome in
 
 ✅ done · 🔄 being built · 📋 planned
 
+## Version 1.0.7
+
+- ✅ Authenticode-signed programs, setup and portable .exe
+- ✅ Repository cleanup: no stray files or unused tools
+- 📋 A code-signing certificate from a trusted CA (no SmartScreen warning)
+
 ## Version 1.0.6
 
 - ✅ MyNoX Island as the default theme for a new install

@@ -6,11 +6,25 @@
 # Code signing: set $env:MYNOX_SIGN_COMMAND to a signtool command line with $f for the file, e.g.
 #   signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /a $f
 # Inno Setup then signs the programs, the installer, its uninstaller and the portable .exe.
-param([switch]$NoBuild, [string]$SignCommand = $env:MYNOX_SIGN_COMMAND)
+# Without it, .private\codesign.pfx (tools/installer/codesign-cert.ps1) is used when it exists, with
+# signtool.exe from $env:MYNOX_SIGNTOOL, PATH or the Windows SDK. -NoSign builds unsigned.
+param([switch]$NoBuild, [switch]$NoSign, [string]$SignCommand = $env:MYNOX_SIGN_COMMAND)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $dist = Join-Path $root "target\dist"
 $bin = Join-Path $root "target\release"
+
+$pfx = Join-Path $root ".private\codesign.pfx"
+if ($NoSign) { $SignCommand = "" }
+elseif (-not $SignCommand -and (Test-Path $pfx)) {
+  $signtool = @($env:MYNOX_SIGNTOOL, (Get-Command signtool.exe -ErrorAction SilentlyContinue).Source) +
+    @(Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+      Sort-Object FullName -Descending | ForEach-Object FullName) |
+    Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+  if (-not $signtool) { throw "signtool.exe not found: set `$env:MYNOX_SIGNTOOL, or pass -NoSign" }
+  $password = (Get-Content (Join-Path $root ".private\codesign-password.txt") -Raw).Trim()
+  $SignCommand = "`"$signtool`" sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /f `"$pfx`" /p `"$password`" `$f"
+}
 
 $cargo = Get-Content (Join-Path $root "Cargo.toml") -Raw
 $version = [regex]::Match($cargo, '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
@@ -45,7 +59,8 @@ if (-not $iscc) { throw "Inno Setup 6 (ISCC.exe) not found" }
 
 New-Item -ItemType Directory -Force $dist | Out-Null
 $isccArgs = @("/Qp", "/DAppVersion=$version")
-if ($SignCommand) { $isccArgs += @("/DSign", "/Smynoxsign=$SignCommand") }
+# ISCC can't take a quote inside an argument; in a sign tool command Inno Setup reads $q as one.
+if ($SignCommand) { $isccArgs += @("/DSign", "/Smynoxsign=$($SignCommand.Replace('"', '$q'))") }
 & $iscc @isccArgs (Join-Path $PSScriptRoot "mynox.iss")
 if ($LASTEXITCODE) { throw "ISCC failed" }
 

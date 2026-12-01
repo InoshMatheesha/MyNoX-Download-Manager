@@ -111,7 +111,7 @@ for good. Every step, with pictures: **[Catch downloads from your browser](docs/
 
 | | |
 | --- | --- |
-| <img src="docs/images/mynox-choice-dark.webp" alt="MyNoX Download Manager in the MyNoX Choice theme, dark" width="820" /> | ![image](assets/image.png) |
+| <img src="docs/images/mynox-choice-dark.webp" alt="MyNoX Download Manager in the MyNoX Choice theme, dark" width="820" /> | <img src="docs/images/progress-classic.webp" alt="A download's progress window in the classic theme" width="540" /> |
 | | |
 
 ## User guide
