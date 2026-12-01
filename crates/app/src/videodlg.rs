@@ -39,6 +39,8 @@ pub struct VideoAdd {
     /// The Subtitles choice to remember for the next video (settings.video_subs); none when
     /// the page had no subtitles to choose from (the last real choice stays).
     pub remember: Option<Subs>,
+    /// The page as this window looked it up: its download starts from it (VideoJob::start).
+    pub looked: Option<mynox_tools::resolve::Page>,
 }
 
 /// Which helper is being installed.
@@ -497,6 +499,7 @@ impl VideoDialog {
                 }
             },
             remember: (!self.subs.is_empty()).then_some(chosen),
+            looked: self.video.as_ref().and_then(|(v, _)| v.page.clone()),
         }))
     }
 

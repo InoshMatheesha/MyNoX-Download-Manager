@@ -79,6 +79,9 @@ pub struct Settings {
     pub many_connections: bool,
     /// Show the "Download complete" dialog (Options → Downloads).
     pub show_complete: bool,
+    /// A download window's details (its connections, Show/Hide details) open: as the last
+    /// window was left, for the next one.
+    pub progress_details: bool,
     /// List right-click → On Double click: Open (true) or Properties (IDM default).
     pub double_click_open: bool,
     /// Ask before deleting downloads ("Don't show this dialog again" clears it).
@@ -364,6 +367,7 @@ impl Default for Settings {
             max_connections: 8,
             many_connections: false,
             show_complete: true,
+            progress_details: true,
             double_click_open: false,
             confirm_delete: true,
             delete_files_too: false,

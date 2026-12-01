@@ -6,6 +6,12 @@ are in [CHANGELOG.md](CHANGELOG.md). Ideas and bug reports are welcome in
 
 ✅ done · 🔄 being built · 📋 planned
 
+## Version 1.0.8
+
+- ✅ Video downloads work when Windows started MyNoX (no "Permission denied" in System32)
+- ✅ A video starts sooner: the window's look-up serves its download
+- ✅ The download window remembers Show/Hide details
+
 ## Version 1.0.7
 
 - ✅ Authenticode-signed programs, setup and portable .exe

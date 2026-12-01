@@ -98,6 +98,11 @@ enum Tab {
 }
 
 impl Progress {
+    /// Whether its details are open (Show/Hide details).
+    pub fn details(&self) -> bool {
+        self.details
+    }
+
     /// Open on a tab by its English name in lower case: a top tab ("status", "limit", "done") or
     /// a torrent's details tab ("peers"; /show progress:peers, for the docs' screenshots and the
     /// fit audit); any other name leaves it as it is. A top tab hidden with "Hide tab" comes back.
@@ -208,10 +213,11 @@ pub enum Action {
 
 impl Progress {
     /// `show_complete`: Options' "Show download complete dialog", this file's first state.
-    pub fn new(id: u64, show_complete: bool) -> Self {
+    /// `details`: its details open, as the last window was left (Settings::progress_details).
+    pub fn new(id: u64, show_complete: bool, details: bool) -> Self {
         Progress {
             id,
-            details: true,
+            details,
             tab: Tab::Status,
             hidden_tabs: Vec::new(),
             ttab: TTab::Files,
@@ -2204,7 +2210,7 @@ mod tests {
 
     #[test]
     fn hide_tab_takes_the_tab_off_the_strip() {
-        let mut p = Progress::new(1, true);
+        let mut p = Progress::new(1, true, true);
         p.tab = Tab::Limiter;
         p.hide(Tab::Limiter);
         assert_eq!(p.tab, Tab::Status, "back on Download status");
@@ -2225,7 +2231,7 @@ mod tests {
 
     #[test]
     fn show_hidden_tabs_brings_them_all_back() {
-        let mut p = Progress::new(1, true);
+        let mut p = Progress::new(1, true, true);
         p.hide(Tab::Limiter);
         p.hide(Tab::Completion);
         p.show_hidden_tabs();

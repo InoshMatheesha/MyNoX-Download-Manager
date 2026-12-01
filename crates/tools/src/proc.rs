@@ -948,10 +948,21 @@ fn with_cookie_trouble(message: String, warnings: &[String], tail: &VecDeque<Str
     }
 }
 
+/// Give `cmd` a folder it may write in when its caller chose none: the temporary one. A helper
+/// inherited MyNoX's, which is `C:\Windows\System32` when Windows starts MyNoX (at sign-in, or
+/// for the browser), and yt-dlp's scratch files there failed with "[Errno 13] Permission denied".
+fn in_writable_dir(cmd: &mut Command) {
+    if cmd.get_current_dir().is_none() {
+        cmd.current_dir(std::env::temp_dir());
+    }
+}
+
 /// Start `cmd` supervised: no window, in the job, stdout piped for the caller, stderr kept as a
-/// tail, with a PATH it can walk ([`with_usable_path`], #508).
+/// tail, with a PATH it can walk ([`with_usable_path`], #508), in a folder it may write in
+/// ([`in_writable_dir`]).
 pub fn spawn(mut cmd: Command, name: &str) -> Result<Spawned, ProcError> {
     with_usable_path(&mut cmd);
+    in_writable_dir(&mut cmd);
     cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -1434,6 +1445,12 @@ mod tests {
         let mut cmd = Command::new("x");
         cmd.env("PATH", join(&[&a, &gone]));
         with_usable_path(&mut cmd);
+        in_writable_dir(&mut cmd);
+        assert_eq!(cmd.get_current_dir(), Some(std::env::temp_dir().as_path()));
+        let mut chosen = Command::new("x");
+        chosen.current_dir(&a);
+        in_writable_dir(&mut chosen);
+        assert_eq!(chosen.get_current_dir(), Some(a.as_path()));
         let got: Vec<_> = cmd.get_envs().filter(|(k, _)| *k == "PATH").collect();
         let want = given(&[&a]);
         assert_eq!(

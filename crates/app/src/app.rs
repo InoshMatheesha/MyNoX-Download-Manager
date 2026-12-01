@@ -497,6 +497,9 @@ pub struct App {
     /// "Files already there", opened on its own by `/show existing-files` (screenshots and the
     /// translations' fit check); Add torrent asks it itself.
     shown_existing: Option<crate::dialogs::ExistingFiles>,
+    /// A video's page as "Download video from a page" looked it up, by item: its first start
+    /// downloads from it instead of asking yt-dlp again (only in memory; fresh for a while).
+    looked: std::collections::HashMap<u64, mynox_tools::resolve::Page>,
     /// The browser extension's offer (extension.rs), and whether this run has weighed it.
     extension: Option<crate::extension::Extension>,
     extension_weighed: bool,
@@ -1119,6 +1122,7 @@ impl App {
             lang_picker: ask_language.then(|| crate::langpick::Picker::new(true, None)),
             helpers: None,
             shown_existing: None,
+            looked: Default::default(),
             extension: None,
             extension_weighed: false,
             auto_update: None,
@@ -1642,8 +1646,11 @@ impl App {
             } else if !live {
                 self.start(id, true);
             } else if !self.progress.iter().any(|p| p.id == id) {
-                self.progress
-                    .push(Progress::new(id, self.settings.show_complete));
+                self.progress.push(Progress::new(
+                    id,
+                    self.settings.show_complete,
+                    self.settings.progress_details,
+                ));
             }
         } else {
             // Later: paused, its data kept for the queue to resume.
@@ -2215,8 +2222,11 @@ impl App {
                 if let Some(id) = last
                     && !self.progress.iter().any(|p| p.id == id)
                 {
-                    self.progress
-                        .push(Progress::new(id, self.settings.show_complete));
+                    self.progress.push(Progress::new(
+                        id,
+                        self.settings.show_complete,
+                        self.settings.progress_details,
+                    ));
                 }
                 // progress:peers and so on: a torrent's details tab (the docs' screenshots).
                 if let Some(id) = last
@@ -2712,8 +2722,11 @@ impl App {
         item.last_try = Some(model::now_stamp());
         self.dirty = true;
         if show && !self.progress.iter().any(|p| p.id == id) {
-            self.progress
-                .push(Progress::new(id, self.settings.show_complete));
+            self.progress.push(Progress::new(
+                id,
+                self.settings.show_complete,
+                self.settings.progress_details,
+            ));
         }
     }
 
@@ -3535,6 +3548,11 @@ impl App {
                 subs: add.subs,
             });
         }
+        if let Some(page) = add.looked {
+            // Ones left over (added for later, then deleted) go once they are stale.
+            self.looked.retain(|_, p| p.fresh());
+            self.looked.insert(id, page);
+        }
         // The Subtitles choice is offered again for the next video (#68).
         if let Some(subs) = add.remember {
             self.settings.video_subs = subs;
@@ -3616,10 +3634,15 @@ impl App {
             .iter()
             .find(|i| i.id == id)
             .map_or(1, |i| self.settings.connections_for(&i.url));
+        // The window's look-up, once, while it is fresh and of this very address.
+        let looked = self.looked.remove(&id);
         let Some(item) = self.item(id) else { return };
         let Some(spec) = item.video.clone() else {
             return;
         };
+        let page = looked
+            .filter(|p| p.fresh() && url::Url::parse(p.url.trim()).is_ok_and(|u| u == item.url))
+            .map(|p| p.json);
         let Some(tool) = tool else {
             item.status = Status::Error;
             item.error = Some(
@@ -3650,6 +3673,7 @@ impl App {
             item.size,
             &crate::videodlg::from_browser(&item.context),
             &spec.subs,
+            page,
         );
         match started {
             Ok(job) => {
@@ -3670,8 +3694,11 @@ impl App {
         }
         self.dirty = true;
         if show && !self.progress.iter().any(|p| p.id == id) {
-            self.progress
-                .push(Progress::new(id, self.settings.show_complete));
+            self.progress.push(Progress::new(
+                id,
+                self.settings.show_complete,
+                self.settings.progress_details,
+            ));
         }
     }
 
@@ -3758,8 +3785,11 @@ impl App {
         }
         self.dirty = true;
         if show && !self.progress.iter().any(|p| p.id == id) {
-            self.progress
-                .push(Progress::new(id, self.settings.show_complete));
+            self.progress.push(Progress::new(
+                id,
+                self.settings.show_complete,
+                self.settings.progress_details,
+            ));
         }
     }
 
@@ -3958,8 +3988,11 @@ impl App {
         item.last_try = Some(model::now_stamp());
         self.dirty = true;
         if show && !self.progress.iter().any(|p| p.id == id) {
-            self.progress
-                .push(Progress::new(id, self.settings.show_complete));
+            self.progress.push(Progress::new(
+                id,
+                self.settings.show_complete,
+                self.settings.progress_details,
+            ));
         }
     }
 
@@ -4085,8 +4118,11 @@ impl App {
         item.last_try = Some(model::now_stamp());
         self.dirty = true;
         if show && !self.progress.iter().any(|p| p.id == id) {
-            self.progress
-                .push(Progress::new(id, self.settings.show_complete));
+            self.progress.push(Progress::new(
+                id,
+                self.settings.show_complete,
+                self.settings.progress_details,
+            ));
         }
     }
 
@@ -5145,8 +5181,11 @@ impl App {
         if i.status == Status::Complete {
             crate::dialogs::open_file(&i.dest);
         } else if !self.progress.iter().any(|p| p.id == id) {
-            self.progress
-                .push(Progress::new(id, self.settings.show_complete));
+            self.progress.push(Progress::new(
+                id,
+                self.settings.show_complete,
+                self.settings.progress_details,
+            ));
         } else if let Some(p) = self.progress.iter_mut().find(|p| p.id == id && p.hidden) {
             // Hidden in the tray (#63): back, as it was.
             p.hidden = false;
@@ -7456,8 +7495,11 @@ impl App {
         } else if i.live.is_none() {
             self.start(id, true);
         } else if !self.progress.iter().any(|p| p.id == id) {
-            self.progress
-                .push(Progress::new(id, self.settings.show_complete));
+            self.progress.push(Progress::new(
+                id,
+                self.settings.show_complete,
+                self.settings.progress_details,
+            ));
         }
     }
 
@@ -8879,7 +8921,13 @@ impl App {
             }
             p.hidden = false;
             if let Some(item) = self.items.iter().find(|i| i.id == p.id) {
+                let details = p.details();
                 actions.push((p.id, p.show(ctx, item, item.snap.as_ref())));
+                // Show/Hide details, kept for the next window.
+                if p.details() != details {
+                    self.settings.progress_details = p.details();
+                    self.dirty = true;
+                }
             }
         }
         for (id, a) in actions {

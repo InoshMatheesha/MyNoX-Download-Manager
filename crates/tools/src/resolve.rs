@@ -2,7 +2,8 @@
 //! person picks from (one per resolution, plus audio only), as IDM's video panel offers them.
 
 use std::path::Path;
-use std::time::Duration;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 
@@ -23,6 +24,43 @@ pub struct Video {
     /// A plain file at this address, not a page or a stream (yt-dlp's `direct`). yt-dlp says
     /// nothing of its size then: the server is asked (`needs_size`, #320).
     pub direct: bool,
+    /// yt-dlp's whole answer, for the download that follows (none from `parse` alone).
+    pub page: Option<Page>,
+}
+
+/// How long a looked-up page may serve its download (`Page::fresh`): YouTube's links stay good
+/// for hours, a download started later looks the page up again.
+pub const PAGE_FRESH: Duration = Duration::from_secs(20 * 60);
+
+/// yt-dlp's answer for a page (`-J`), as the look-up got it: the download started from the
+/// window downloads from it, instead of asking yt-dlp the same again (5 s and more on YouTube).
+#[derive(Clone)]
+pub struct Page {
+    /// The address looked up.
+    pub url: String,
+    pub json: Arc<serde_json::Value>,
+    pub at: Instant,
+}
+
+impl Page {
+    /// Still young enough to download from ([`PAGE_FRESH`]).
+    pub fn fresh(&self) -> bool {
+        self.at.elapsed() < PAGE_FRESH
+    }
+}
+
+impl std::fmt::Debug for Page {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Page")
+            .field("url", &self.url)
+            .finish_non_exhaustive()
+    }
+}
+
+impl PartialEq for Page {
+    fn eq(&self, other: &Self) -> bool {
+        self.url == other.url && self.at == other.at && Arc::ptr_eq(&self.json, &other.json)
+    }
 }
 
 impl Video {
@@ -177,6 +215,7 @@ pub fn parse(json: &[u8]) -> Option<Video> {
         automatic: tracks(raw.automatic_captions),
         language: raw.language,
         direct: raw.direct,
+        page: None,
     })
 }
 
@@ -286,10 +325,22 @@ pub fn look_up(exe: &Path, url: &str, browser: &proc::FromBrowser) -> Result<Loo
     let (theirs, _cookies) = browser.args(url)?;
     args.extend(theirs);
     let out = proc::look_up(exe, &args, url, Duration::from_secs(90))?;
-    parse_looked(&out.json).ok_or_else(|| ProcError::Failed {
+    let mut looked = parse_looked(&out.json).ok_or_else(|| ProcError::Failed {
         tool: "yt-dlp".into(),
         message: "it gave no video information".into(),
-    })
+    })?;
+    // Kept for its download, unless it was had without the browser's cookies (the download's
+    // own look-up says so in its log).
+    if let Looked::Video(v) = &mut looked
+        && !out.without_cookies
+    {
+        v.page = serde_json::from_slice(&out.json).ok().map(|json| Page {
+            url: url.to_owned(),
+            json: Arc::new(json),
+            at: Instant::now(),
+        });
+    }
+    Ok(looked)
 }
 
 /// Look `url` up as one video (a list is an error here).
@@ -612,6 +663,7 @@ mod tests {
             automatic: Vec::new(),
             language: None,
             direct: false,
+            page: None,
         };
         let labels: Vec<String> = choices(&v, true)
             .into_iter()

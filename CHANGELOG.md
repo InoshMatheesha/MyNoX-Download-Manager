@@ -5,12 +5,30 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-01
+
+### Fixed
+
+- **"yt-dlp failed: [Errno 13] Permission denied: 'C:\WINDOWS\system32\tmp….tmp'".** A helper
+  (yt-dlp, gallery-dl, ffmpeg) started in MyNoX's own working folder, which is
+  `C:\Windows\System32` when Windows starts MyNoX (at sign-in, or for the browser), and yt-dlp
+  couldn't write its scratch files there. Every helper now starts in the temporary folder.
+
+### Changed
+
+- **A video starts downloading seconds sooner.** Download Now downloads from the page as
+  "Download video from a page" just looked it up, instead of having yt-dlp look it up again
+  (about 5 s on YouTube); a download started later, or tried again, still looks it up afresh.
+  The command line's `video-get` does the same.
+- **The download window remembers Show/Hide details**: the next window opens with its details
+  as the last one was left.
+
 ### Removed
 
 - Two screenshots nothing showed (`mynox-choice-light.webp`, `progress-choice-light.webp`),
   which failed the Help pictures check.
 
-## [1.0.7] - 2026-12-01
+## [1.0.7] - 2026-12-01 (not published: its release build stopped on a flaky test)
 
 ### Changed
 

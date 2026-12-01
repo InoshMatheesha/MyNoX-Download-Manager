@@ -766,6 +766,7 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
                     None,
                     &Default::default(),
                     &Default::default(),
+                    None,
                 )?;
                 let state = loop {
                     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
@@ -966,6 +967,8 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
                 None,
                 &Default::default(),
                 &subs,
+                // The look-up above serves the download: yt-dlp isn't asked twice.
+                v.page.as_ref().map(|p| p.json.clone()),
             )?;
             loop {
                 tokio::time::sleep(std::time::Duration::from_millis(500)).await;

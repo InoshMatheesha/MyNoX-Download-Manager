@@ -323,6 +323,7 @@ fn supervise(
     child: &Child,
     expected: Option<u64>,
     retry: Option<&SubsRetry>,
+    mut page: Option<Arc<serde_json::Value>>,
 ) {
     let mut ours = ours.to_vec();
     let mut dead: std::collections::BTreeSet<String> = Default::default();
@@ -331,8 +332,19 @@ fn supervise(
     let mut reroute = true;
     let mut last = String::from("yt-dlp stopped");
     for _ in 0..5 {
+        // The window's look-up serves the first run only: every later one asks afresh.
         match attempt(
-            exe, url, &ours, browser, progress, child, expected, retry, &dead, reroute,
+            exe,
+            url,
+            &ours,
+            browser,
+            progress,
+            child,
+            expected,
+            retry,
+            &dead,
+            reroute,
+            page.take(),
         ) {
             Attempt::Stopped => return,
             Attempt::Done(f, problems, quality) => {
@@ -727,9 +739,14 @@ fn attempt(
     retry: Option<&SubsRetry>,
     dead: &std::collections::BTreeSet<String>,
     reroute: bool,
+    page: Option<Arc<serde_json::Value>>,
 ) -> Attempt {
     let failed = |error: String, rerouted: bool| Attempt::Failed { error, rerouted };
-    let mut info = match look_up(exe, url, browser) {
+    let looked = match page {
+        Some(json) => Ok((Arc::unwrap_or_clone(json), false)),
+        None => look_up(exe, url, browser),
+    };
+    let mut info = match looked {
         Ok((v, without_cookies)) => {
             if without_cookies {
                 note(
@@ -922,6 +939,8 @@ impl VideoJob {
     /// what the browser's request for the page carried (proc::FromBrowser). `subs`: the
     /// subtitles to save with it (#68; none for a sound alone, which has no picture to put them
     /// on).
+    /// `page`: the window's look-up of `url` (resolve::Page), downloaded from at once instead
+    /// of asking yt-dlp again; a later run looks the page up afresh.
     #[allow(clippy::too_many_arguments)]
     pub fn start(
         exe: &Path,
@@ -935,6 +954,7 @@ impl VideoJob {
         expected: Option<u64>,
         browser: &proc::FromBrowser,
         subs: &Subs,
+        page: Option<Arc<serde_json::Value>>,
     ) -> Result<VideoJob, ProcError> {
         proc::safe(url)?;
         let output = dir.join(format!("{}.%(ext)s", template_text(stem)));
@@ -1054,6 +1074,7 @@ impl VideoJob {
                         &child,
                         expected,
                         retry.as_ref(),
+                        page,
                     )
                 });
                 if std::panic::catch_unwind(run).is_err() {
@@ -1162,6 +1183,7 @@ mod tests {
             None,
             &Default::default(),
             &Default::default(),
+            None,
         )
         .unwrap();
         let end = std::time::Instant::now() + std::time::Duration::from_secs(180);
@@ -1205,6 +1227,7 @@ mod tests {
             None,
             &Default::default(),
             &Default::default(),
+            None,
         )
         .unwrap();
         let size = || {
@@ -1235,6 +1258,7 @@ mod tests {
             None,
             &Default::default(),
             &Default::default(),
+            None,
         )
         .unwrap();
         std::thread::sleep(std::time::Duration::from_secs(8));
