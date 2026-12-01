@@ -5,6 +5,11 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 
 ## [Unreleased]
 
+### Removed
+
+- Two screenshots nothing showed (`mynox-choice-light.webp`, `progress-choice-light.webp`),
+  which failed the Help pictures check.
+
 ## [1.0.7] - 2026-12-01
 
 ### Changed
