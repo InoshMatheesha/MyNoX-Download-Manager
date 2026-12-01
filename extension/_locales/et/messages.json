@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Lohista video serva mööda, et seda liigutada"
   },
+  "video_panel": {
+    "message": "Laadi alla kujul"
+  },
+  "video_panel_video": {
+    "message": "Video · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Heli"
+  },
+  "video_panel_best": {
+    "message": "Parim kvaliteet"
+  },
+  "video_panel_original": {
+    "message": "Algne"
+  },
+  "video_panel_original_note": {
+    "message": "nagu saidil on"
+  },
+  "video_panel_window": {
+    "message": "Rohkem valikuid…"
+  },
   "menu_selected": {
     "message": "Laadi valitud lingid alla rakendusega MyNoX Download Manager"
   },

@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "ドラッグして動画の端に沿って移動"
   },
+  "video_panel": {
+    "message": "形式を選んでダウンロード"
+  },
+  "video_panel_video": {
+    "message": "動画 · MP4"
+  },
+  "video_panel_audio": {
+    "message": "音声"
+  },
+  "video_panel_best": {
+    "message": "最高品質"
+  },
+  "video_panel_original": {
+    "message": "オリジナル"
+  },
+  "video_panel_original_note": {
+    "message": "サイトのまま"
+  },
+  "video_panel_window": {
+    "message": "その他のオプション…"
+  },
   "menu_selected": {
     "message": "MyNoX Download Manager で選択したリンクをダウンロード"
   },

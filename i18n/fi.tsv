@@ -6631,3 +6631,24 @@ menu	&Minimize to the notification area	&Pienennä ilmoitusalueelle
 menu	&Keep running when closing the window	&Pidä käynnissä ikkunan sulkemisen jälkeen
 #, machine
 menu	&Hide to the notification area now	&Piilota ilmoitusalueelle
+#. heading of the panel the download button over a video opens: pick the format to download the video in
+#, machine
+extension	Download as	Lataa muodossa
+#. that panel: heading over the video qualities (each an MP4 file)
+#, machine
+extension	Video · MP4	Video · MP4
+#. that panel: heading over the sound-only formats (MP3, Opus, the original sound)
+#, machine
+extension	Audio	Ääni
+#. that panel: the video in the best quality the site offers
+#, machine
+extension	Best quality	Paras laatu
+#. that panel: the video's sound as the site has it, not converted
+#, machine
+extension	Original	Alkuperäinen
+#. that panel: the small line under Original (the sound not converted to another format)
+#, machine
+extension	as the site has it	kuten sivustolla
+#. that panel: opens MyNoX Download Manager's Download video window, with every quality and subtitles
+#, machine
+extension	More options…	Lisää vaihtoehtoja…

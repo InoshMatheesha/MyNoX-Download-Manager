@@ -189,7 +189,15 @@ pub fn named_after_address(title: &str, page: &str) -> bool {
 
 /// Parse `yt-dlp -J` output.
 pub fn parse(json: &[u8]) -> Option<Video> {
-    let raw: RawVideo = serde_json::from_slice(json).ok()?;
+    let mut raw: RawVideo = serde_json::from_slice(json).ok()?;
+    // A plain file (yt-dlp's `direct`): yt-dlp lists no formats for it, only the file itself,
+    // its format_id ("0") and type at the top (2026.11.23; it is downloaded as that one format).
+    // Without it the window and the button's panel had nothing to offer for a plain .mp4.
+    if raw.formats.is_empty()
+        && let Ok(one) = serde_json::from_slice::<RawFormat>(json)
+    {
+        raw.formats.push(one);
+    }
     // yt-dlp: "none" means the stream isn't there; a missing codec is just unknown (plain
     // files on generic sites carry both).
     let has = |c: &Option<String>| c.as_deref() != Some("none");
@@ -621,8 +629,144 @@ pub fn choices(v: &Video, can_merge: bool) -> Vec<Choice> {
     out
 }
 
+/// The choice for a format the browser's download button offers in its panel
+/// (`mynox_ipc::VIDEO_FORMATS`), among the video's own ([`choices`]): `best`, the best video;
+/// a height (`720`), the best video at most that high, else the lowest there is; `mp3-320`,
+/// `mp3-128` and `opus`, that sound (the original one without ffmpeg to convert it); `audio`,
+/// the sound as the site has it. None for another word, or a page with nothing to download.
+pub fn preset(v: &Video, key: &str, can_merge: bool) -> Option<Choice> {
+    let all = choices(v, can_merge);
+    let height = |c: &Choice| {
+        c.selector
+            .split("[height=")
+            .nth(1)
+            .and_then(|s| s.split(']').next())
+            .and_then(|n| n.parse::<u32>().ok())
+    };
+    // Best first, as `choices` lists them.
+    let videos: Vec<&Choice> = all.iter().filter(|c| height(c).is_some()).collect();
+    // A page whose videos have no height (a plain file): its first video, whatever the key.
+    let any_video = || all.iter().find(|c| !is_audio(c));
+    let original = || all.iter().find(|c| c.selector == "ba");
+    let sound = |s: &str| all.iter().find(|c| c.selector == s).or_else(original);
+    let picked = match key {
+        "best" => videos.first().copied().or_else(any_video),
+        "mp3-320" => sound("mp3:320"),
+        "mp3-128" => sound("mp3:128"),
+        "opus" => sound(OPUS),
+        "audio" => original(),
+        h => {
+            let most: u32 = h.parse().ok()?;
+            videos
+                .iter()
+                .copied()
+                .find(|c| height(c).is_some_and(|x| x <= most))
+                .or_else(|| videos.last().copied())
+                .or_else(any_video)
+        }
+    };
+    picked.cloned()
+}
+
 #[cfg(test)]
 mod tests {
+    /// A plain file: yt-dlp lists no formats, only the file at the top (format_id "0"). It is
+    /// offered as its one format, so the window and the button's panel can download it.
+    #[test]
+    fn a_plain_file_is_its_one_format() {
+        let json = br#"{"id": "clip", "title": "clip", "format_id": "0", "ext": "mp4",
+            "url": "http://127.0.0.1:8097/gen/1M/clip.mp4", "direct": true, "protocol": "http"}"#;
+        let v = parse(json).expect("parsed");
+        assert!(v.direct);
+        assert_eq!(v.formats.len(), 1);
+        // The file itself first; with ffmpeg its sound as MP3, Opus or FLAC too.
+        let c = choices(&v, true);
+        assert_eq!(
+            (c[0].selector.as_str(), c[0].ext.as_str()),
+            ("0", "mp4"),
+            "{c:?}"
+        );
+        assert_eq!(choices(&v, false).len(), 1);
+        assert_eq!(
+            preset(&v, "mp3-320", true).map(|c| c.selector).as_deref(),
+            Some("mp3:320")
+        );
+        assert_eq!(
+            preset(&v, "720", true).map(|c| c.selector).as_deref(),
+            Some("0")
+        );
+        assert_eq!(
+            preset(&v, "best", false).map(|c| c.selector).as_deref(),
+            Some("0")
+        );
+        // A page with formats keeps its own: the top-level fields are the chosen one's.
+        let page = br#"{"title": "t", "format_id": "18", "ext": "mp4",
+            "formats": [{"format_id": "18", "ext": "mp4", "height": 360}]}"#;
+        assert_eq!(parse(page).unwrap().formats.len(), 1);
+    }
+
+    /// The browser button's panel picks among the video's own choices: the best at most
+    /// that high, the lowest when none is, MP3 or Opus only with ffmpeg to convert.
+    #[test]
+    fn the_button_panel_picks_among_the_videos_choices() {
+        let f = |id: &str, ext: &str, height: Option<u32>, video: bool, audio: bool| Format {
+            id: id.into(),
+            ext: ext.into(),
+            height,
+            fps: None,
+            video,
+            audio,
+            size: Some(1000),
+            tbr: None,
+            hls: false,
+        };
+        let v = Video {
+            title: "t".into(),
+            duration: Some(60.0),
+            formats: vec![
+                f("137", "mp4", Some(1080), true, false),
+                f("136", "mp4", Some(720), true, false),
+                f("18", "mp4", Some(360), true, true),
+                f("140", "m4a", None, false, true),
+            ],
+            subtitles: Vec::new(),
+            automatic: Vec::new(),
+            language: None,
+            direct: false,
+            page: None,
+        };
+        let sel = |key: &str, merge: bool| super::preset(&v, key, merge).map(|c| c.selector);
+        assert_eq!(
+            sel("best", true).as_deref(),
+            Some("bv*[height=1080]+ba/b[height=1080]")
+        );
+        assert_eq!(
+            sel("2160", true).as_deref(),
+            Some("bv*[height=1080]+ba/b[height=1080]")
+        );
+        assert_eq!(
+            sel("720", true).as_deref(),
+            Some("bv*[height=720]+ba/b[height=720]")
+        );
+        assert_eq!(
+            sel("480", true).as_deref(),
+            Some("bv*[height=360]+ba/b[height=360]")
+        );
+        assert_eq!(
+            sel("240", true).as_deref(),
+            Some("bv*[height=360]+ba/b[height=360]"),
+            "none that low: the lowest there is"
+        );
+        assert_eq!(sel("mp3-320", true).as_deref(), Some("mp3:320"));
+        assert_eq!(sel("mp3-128", true).as_deref(), Some("mp3:128"));
+        assert_eq!(sel("opus", true).as_deref(), Some(super::OPUS));
+        assert_eq!(sel("audio", true).as_deref(), Some("ba"));
+        // Without ffmpeg: what comes with its sound, and the original sound for MP3.
+        assert_eq!(sel("best", false).as_deref(), Some("b[height=360]"));
+        assert_eq!(sel("mp3-320", false).as_deref(), Some("ba"));
+        assert_eq!(sel("bv*+ba", true), None, "only the panel's words");
+    }
+
     #[test]
     fn a_title_that_is_only_the_address() {
         let hash = "SFp1NUcrZFRkRUVrUWlqM3paMitkakJIUW9JSFhOeEZkd0ZMNEc5UHpnZm5hRkY4Vis5MjlJU00xdDVqTk1vaw";

@@ -17,6 +17,13 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+/// The formats the browser's download button over a video offers in its panel
+/// (`Command::video_format`, extension/video.js): the best video, a video at most this many
+/// lines high (MP4), MP3 at 320 or 128 kbit/s, Opus, or the sound as the site has it.
+pub const VIDEO_FORMATS: [&str; 11] = [
+    "best", "2160", "1440", "1080", "720", "480", "360", "mp3-320", "mp3-128", "opus", "audio",
+];
+
 /// A request to the running app.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default)]
@@ -106,6 +113,9 @@ pub struct Command {
     /// The title of the page the button was clicked on: a video yt-dlp knows only by its address
     /// is named by it.
     pub video_title: Option<String>,
+    /// The format picked in that button's panel ([`VIDEO_FORMATS`]): the video is looked up and
+    /// downloaded at once in it, without the window; none (or another word): the window opens.
+    pub video_format: Option<String>,
     /// From that button's menu: never show it on this site (a host name) again.
     pub panel_hide_site: Option<String>,
     /// From the browser's right-click menu: the links of a page or a selection, offered in the

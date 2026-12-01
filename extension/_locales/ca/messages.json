@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Arrossegueu per moure'l per la vora del vídeo"
   },
+  "video_panel": {
+    "message": "Baixa com a"
+  },
+  "video_panel_video": {
+    "message": "Vídeo · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Àudio"
+  },
+  "video_panel_best": {
+    "message": "Millor qualitat"
+  },
+  "video_panel_original": {
+    "message": "Original"
+  },
+  "video_panel_original_note": {
+    "message": "tal com el té el lloc"
+  },
+  "video_panel_window": {
+    "message": "Més opcions…"
+  },
   "menu_selected": {
     "message": "Baixa els enllaços seleccionats amb MyNoX Download Manager"
   },

@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Vilkite, kad perkeltumėte jį palei vaizdo įrašo kraštą"
   },
+  "video_panel": {
+    "message": "Atsisiųsti kaip"
+  },
+  "video_panel_video": {
+    "message": "Vaizdo įrašas · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Garsas"
+  },
+  "video_panel_best": {
+    "message": "Geriausia kokybė"
+  },
+  "video_panel_original": {
+    "message": "Originalas"
+  },
+  "video_panel_original_note": {
+    "message": "kaip svetainėje"
+  },
+  "video_panel_window": {
+    "message": "Daugiau parinkčių…"
+  },
   "menu_selected": {
     "message": "Atsisiųsti pasirinktas nuorodas su MyNoX Download Manager"
   },

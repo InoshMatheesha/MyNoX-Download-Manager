@@ -49,6 +49,34 @@
     "message": "Drag to move it along the video's edge",
     "description": "tooltip of the download button over a video: it can be dragged to another place on the video's edge"
   },
+  "video_panel": {
+    "message": "Download as",
+    "description": "heading of the panel the download button over a video opens: pick the format to download the video in"
+  },
+  "video_panel_video": {
+    "message": "Video · MP4",
+    "description": "that panel: heading over the video qualities (each an MP4 file)"
+  },
+  "video_panel_audio": {
+    "message": "Audio",
+    "description": "that panel: heading over the sound-only formats (MP3, Opus, the original sound)"
+  },
+  "video_panel_best": {
+    "message": "Best quality",
+    "description": "that panel: the video in the best quality the site offers"
+  },
+  "video_panel_original": {
+    "message": "Original",
+    "description": "that panel: the video's sound as the site has it, not converted"
+  },
+  "video_panel_original_note": {
+    "message": "as the site has it",
+    "description": "that panel: the small line under Original (the sound not converted to another format)"
+  },
+  "video_panel_window": {
+    "message": "More options…",
+    "description": "that panel: opens MyNoX Download Manager's Download video window, with every quality and subtitles"
+  },
   "menu_selected": {
     "message": "Download selected links with MyNoX Download Manager",
     "description": "command in the browser's right-click menu on selected text: download the links in the selection; keep the name MyNoX Download Manager as it is"

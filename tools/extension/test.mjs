@@ -658,6 +658,14 @@ const ok = (what) => {
   assert.equal(own.url, "https://tube.test/watch?v=abc123", "the video's own page");
   assert.equal(own.referrer, "https://blog.test/post");
   assert.equal(own.cookies, "sid=1");
+  assert.equal(own.format, undefined, "the button alone: the app's window");
+  // The button's panel: a format it offers goes to the app with the video, any other word doesn't.
+  await ask({ type: "video", url: "https://tube.test/watch?v=abc123", format: "720" });
+  assert.equal(natives(calls).filter((m) => m.video).at(-1).format, "720");
+  await ask({ type: "video", url: "https://tube.test/watch?v=abc123", format: "mp3-320" });
+  assert.equal(natives(calls).filter((m) => m.video).at(-1).format, "mp3-320");
+  await ask({ type: "video", url: "https://tube.test/watch?v=abc123", format: "bv*+ba --exec calc" });
+  assert.equal(natives(calls).filter((m) => m.video).at(-1).format, undefined, "a word the panel doesn't offer");
   // Another site's address is not the page's: ignored, as any message content was before.
   assert.equal((await ask({ type: "video", url: "https://evil.test/watch?v=abc123" })).ok, true);
   assert.equal(
@@ -1684,6 +1692,20 @@ const popupState = (listeners) =>
   const sent = calls.find((c) => c[0] === "native" && c[2].declined)[2];
   assert.ok(sent.private && !JSON.stringify(sent).includes("secret"));
   ok("#208: a private window's refusal names nothing");
+}
+
+// The button panel's formats agree end to end: video.js offers, background.js passes on, and the
+// app takes (mynox_ipc::VIDEO_FORMATS) the same words.
+{
+  const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+  const words = (s) => [...s.matchAll(/"([\w-]+)"/g)].map((m) => m[1]);
+  const rust = words(/pub const VIDEO_FORMATS[^=]*=\s*\[([\s\S]*?)\];/.exec(read("../../crates/ipc/src/lib.rs"))[1]);
+  const bg = words(/const VIDEO_FORMATS = \[([^\]]*)\]/.exec(read("../../extension/background.js"))[1]);
+  const table = /const FORMATS = \{([\s\S]*?)\};/.exec(read("../../extension/video.js"))[1];
+  const panel = [...table.matchAll(/\["([\w-]+)", (?:null|")/g)].map((m) => m[1]);
+  assert.deepEqual(bg, rust, "background.js and the app");
+  assert.deepEqual(panel, rust, "the panel and the app");
+  ok("the button panel's formats: the same in the page, the extension and the app");
 }
 
 // The codes agree end to end: the app's (mynox_ipc::capture::Declined::code), the extension's own

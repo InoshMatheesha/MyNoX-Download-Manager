@@ -58,7 +58,7 @@ const FIREFOX_KEY: &str = r"Software\Mozilla\NativeMessagingHosts";
 const CHROME_EXTERNAL_KEY: &str = r"Software\Google\Chrome\Extensions";
 
 /// A message from the extension.
-#[derive(Debug, Default, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 struct Message {
     /// Only asking for the capture rules (the file types to offer). `hello` (the extension
@@ -107,6 +107,9 @@ struct Message {
     src: Option<String>,
     /// The page's title (`video`).
     title: Option<String>,
+    /// The format picked in the button's panel (`video`; one of `mynox_ipc::VIDEO_FORMATS`):
+    /// downloaded at once in it. None: the Download video window opens.
+    format: Option<String>,
     /// The button's menu: keep it off this site (a host name).
     hide_site: Option<String>,
     /// The button's menu: open its settings in Options (`page`: the toolbar button's popup asks
@@ -127,7 +130,7 @@ struct Message {
 
 /// A download the extension left to the browser: why (a `Declined` code, or `site-access`:
 /// the browser doesn't let it read the site), its site and file name.
-#[derive(Debug, Default, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 #[serde(default)]
 struct Notice {
     why: String,
@@ -428,6 +431,11 @@ fn video_command(
     Ok(mynox_ipc::Command {
         video_page: Some(src.unwrap_or_else(|| m.url.clone())),
         video_title: m.title.clone().filter(|t| !t.trim().is_empty()),
+        // Only a format the app offers there: anything else opens the window.
+        video_format: m
+            .format
+            .clone()
+            .filter(|f| mynox_ipc::VIDEO_FORMATS.contains(&f.as_str())),
         referer,
         cookies: m.cookies.clone().filter(|c| !c.is_empty()),
         cookie_jar: m.cookie_jar.clone(),
@@ -1234,6 +1242,20 @@ mod tests {
             "each cookie with its domain"
         );
         assert_eq!(cmd.user_agent.as_deref(), Some(ua));
+        assert_eq!(cmd.video_format, None, "no format: the window opens");
+        // The button's panel: a format the app offers goes with it, any other word doesn't.
+        let picked = Message {
+            format: Some("720".into()),
+            ..listed.clone()
+        };
+        let cmd = video_command(&picked, &rules, browser(&picked)).unwrap();
+        assert_eq!(cmd.video_format.as_deref(), Some("720"));
+        let odd = Message {
+            format: Some("bv*+ba; rm -rf".into()),
+            ..listed.clone()
+        };
+        let cmd = video_command(&odd, &rules, browser(&odd)).unwrap();
+        assert_eq!(cmd.video_format, None);
         // Never a page that isn't on the web.
         let local = Message {
             url: "file:///C:/x.html".into(),

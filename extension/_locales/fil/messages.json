@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "I-drag para ilipat ito sa gilid ng video"
   },
+  "video_panel": {
+    "message": "I-download bilang"
+  },
+  "video_panel_video": {
+    "message": "Video · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Audio"
+  },
+  "video_panel_best": {
+    "message": "Pinakamahusay na kalidad"
+  },
+  "video_panel_original": {
+    "message": "Orihinal"
+  },
+  "video_panel_original_note": {
+    "message": "gaya ng nasa site"
+  },
+  "video_panel_window": {
+    "message": "Higit pang opsyon…"
+  },
   "menu_selected": {
     "message": "I-download ang mga napiling link gamit ang MyNoX Download Manager"
   },

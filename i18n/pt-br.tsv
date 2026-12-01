@@ -6675,3 +6675,24 @@ menu	&Minimize to the notification area	&Minimizar para a área de notificação
 menu	&Keep running when closing the window	&Manter em execução ao fechar a janela
 #, machine
 menu	&Hide to the notification area now	&Ocultar na área de notificação
+#. heading of the panel the download button over a video opens: pick the format to download the video in
+#, machine
+extension	Download as	Baixar como
+#. that panel: heading over the video qualities (each an MP4 file)
+#, machine
+extension	Video · MP4	Vídeo · MP4
+#. that panel: heading over the sound-only formats (MP3, Opus, the original sound)
+#, machine
+extension	Audio	Áudio
+#. that panel: the video in the best quality the site offers
+#, machine
+extension	Best quality	Melhor qualidade
+#. that panel: the video's sound as the site has it, not converted
+#, machine
+extension	Original	Original
+#. that panel: the small line under Original (the sound not converted to another format)
+#, machine
+extension	as the site has it	como está no site
+#. that panel: opens MyNoX Download Manager's Download video window, with every quality and subtitles
+#, machine
+extension	More options…	Mais opções…

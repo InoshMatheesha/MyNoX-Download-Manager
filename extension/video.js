@@ -40,6 +40,31 @@
     video_drm: "Protected video: it can't be saved",
     video_unnamed: "Can't tell which video this is: open its own page and try there",
     video_drag: "Drag to move it along the video's edge",
+    video_panel: "Download as",
+    video_panel_video: "Video · MP4",
+    video_panel_audio: "Audio",
+    video_panel_best: "Best quality",
+    video_panel_original: "Original",
+    video_panel_original_note: "as the site has it",
+    video_panel_window: "More options…",
+  };
+  // The panel's formats (mynox_ipc::VIDEO_FORMATS): the app downloads in it at once.
+  const FORMATS = {
+    video: [
+      ["best", null, "MP4"],
+      ["2160", "2160p", "4K"],
+      ["1440", "1440p", "2K"],
+      ["1080", "1080p", "Full HD"],
+      ["720", "720p", "HD"],
+      ["480", "480p", "SD"],
+      ["360", "360p", "SD"],
+    ],
+    audio: [
+      ["mp3-320", "MP3", "320 kbps"],
+      ["mp3-128", "MP3", "128 kbps"],
+      ["opus", "Opus", "160 kbps"],
+      ["audio", null, null],
+    ],
   };
   // To the background. After the extension was updated or removed, this page's copy of the script
   // is cut off from it (calls throw at once): then it takes itself away.
@@ -160,6 +185,12 @@
   let lastMove = 0;
   let pointer = { x: -1, y: -1 };
   let menuOpen = false;
+  // The format panel (a click on the button): open like the menu, and kept on screen as it is.
+  let panelOpen = false;
+  const opened = () => menuOpen || panelOpen;
+  // The last key pressed anywhere in the page: the player's focus keeps the button only for a
+  // moment after one (see playerFocused).
+  let lastKey = 0;
   let dragging = null;
   let busy = false;
   let flashing = false;
@@ -170,9 +201,14 @@
   const keyboardOn = () =>
     Boolean(shadow.activeElement && shadow.activeElement.matches(":focus-visible")) || playerFocused();
   let focusedPlayer = null;
+  // The player has the keyboard's focus (#480). In fullscreen only while a key was pressed
+  // lately: it fades there like the player's own controls once the keys rest. Kept for as long
+  // as the player held the focus, it never went in fullscreen: the key that went fullscreen (F)
+  // leaves the player focused, and the pointer, resting on the screen-wide video, never moves.
   const playerFocused = () =>
     Boolean(video && focusedPlayer && document.activeElement === focusedPlayer &&
-      focusedPlayer.contains(video) && focusedPlayer.matches(":focus-visible"));
+      focusedPlayer.contains(video) && focusedPlayer.matches(":focus-visible") &&
+      (!document.fullscreenElement || Date.now() - lastKey < IDLE_MS));
 
   // ---- the button: a closed shadow tree the page's styles and scripts can't reach ----------
   const root = document.createElement("mynox-video-button");
@@ -228,7 +264,51 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
 .menu button { display: block; width: 100%; padding: 8px 12px; border-radius: 6px; cursor: default; }
 .menu button:hover, .menu button:focus-visible { background: #dceafb; outline: none; }
 .menu hr { border: 0; border-top: 1px solid rgba(23, 50, 77, .12); margin: 4px 2px; }
-@media (prefers-reduced-motion: reduce) { .pill { transition: none; transform: none; } }
+/* The format panel: frosted glass over the video (what is behind it shows through, blurred),
+   light lines on a dark tint, so it reads over a bright picture and a dark one alike. */
+.panel {
+  position: absolute; width: 252px; padding: 8px; border-radius: 16px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, .05) 60%);
+  background-color: rgba(16, 20, 30, .52);
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, .26);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .32);
+  color: #f4f7fb; font: 500 13px/1.2 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  display: none; opacity: 0; transform: translateY(-4px) scale(.98);
+  transition: opacity .16s ease-out, transform .16s ease-out;
+}
+.panel.open { display: block; }
+.panel.open.in { opacity: 1; transform: none; }
+.panel .head {
+  display: flex; align-items: center; gap: 8px; padding: 4px 6px 8px;
+  font: 600 13px/1 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #fff;
+}
+.panel .head img { width: 18px; height: 18px; }
+.panel h3 {
+  all: unset; display: block; padding: 8px 6px 6px;
+  font: 600 10.5px/1 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .66);
+}
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.panel .fmt {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 7px 10px;
+  border-radius: 10px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .10);
+  transition: background .12s, border-color .12s, transform .12s;
+}
+.panel .fmt:hover, .panel .fmt:focus-visible {
+  background: rgba(110, 165, 255, .32); border-color: rgba(170, 205, 255, .6); outline: none;
+}
+.panel .fmt:active { transform: scale(.97); }
+.panel .fmt b { font-weight: 650; font-size: 13px; color: #fff; }
+.panel .fmt small { font-size: 11px; color: rgba(255, 255, 255, .64); }
+.panel .wide { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+.panel .foot { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, .14); }
+.panel .window { width: 100%; padding: 7px 8px; border-radius: 8px; color: rgba(255, 255, 255, .86); }
+.panel .window:hover, .panel .window:focus-visible { background: rgba(255, 255, 255, .12); outline: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .panel { background-color: rgba(22, 26, 36, .95); }
+}
+@media (prefers-reduced-motion: reduce) { .pill, .panel { transition: none; transform: none; } }
 `;
   // A constructed sheet: a page whose Content-Security-Policy refuses inline styles can't strip
   // it (Firefox applies the page's policy to what a content script adds).
@@ -259,8 +339,40 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
   <button role="menuitem" data-act="never"></button>
   <hr>
   <button role="menuitem" data-act="settings"></button>
+</div>
+<div class="panel" role="menu">
+  <div class="head"><img alt="" draggable="false"><span></span></div>
+  <h3 class="h-video"></h3>
+  <div class="grid g-video"></div>
+  <h3 class="h-audio"></h3>
+  <div class="grid g-audio"></div>
+  <div class="foot"><button class="window" role="menuitem" type="button" data-act="window"></button></div>
 </div>`;
   shadow.querySelector(".go img").src = LOGO;
+  shadow.querySelector(".panel .head img").src = LOGO;
+  const panel = shadow.querySelector(".panel");
+  panel.querySelector(".head span").textContent = t("video_panel");
+  panel.querySelector(".h-video").textContent = t("video_panel_video");
+  panel.querySelector(".h-audio").textContent = t("video_panel_audio");
+  panel.querySelector(".window").textContent = t("video_panel_window");
+  // Each format a button: its name, and a smaller line under it (the "best" one across the panel).
+  for (const [kind, rows] of Object.entries(FORMATS)) {
+    const grid = panel.querySelector(`.g-${kind}`);
+    for (const [key, name, note] of rows) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = key === "best" ? "fmt wide" : "fmt";
+      b.setAttribute("role", "menuitem");
+      b.dataset.fmt = key;
+      const strong = document.createElement("b");
+      strong.textContent =
+        name ?? (key === "best" ? t("video_panel_best") : t("video_panel_original"));
+      const small = document.createElement("small");
+      small.textContent = note ?? t("video_panel_original_note");
+      b.append(strong, small);
+      grid.appendChild(b);
+    }
+  }
   const pill = shadow.querySelector(".pill");
   const go = shadow.querySelector(".go");
   const label = shadow.querySelector(".label");
@@ -269,6 +381,9 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
   const item = (act) => menu.querySelector(`[data-act="${act}"]`);
   pill.dir = ext.i18n.getMessage("@@bidi_dir") || "ltr";
   menu.dir = pill.dir;
+  panel.dir = pill.dir;
+  go.setAttribute("aria-haspopup", "menu");
+  go.setAttribute("aria-expanded", "false");
   const idleLabel = t("video_download");
   label.textContent = idleLabel;
   go.title = `${idleLabel} — ${t("video_drag")}`;
@@ -401,8 +516,8 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
     // The pointer on it (or its menu open): it stays where it is, whatever the video does
     // meanwhile. A preview that grows while the pointer is over it and shrinks back when the
     // pointer goes (#560) would otherwise take the button from under the pointer.
-    if (!dragging && pinned && pinned.v === video && (menuOpen || root.matches(":hover"))) {
-      if (menuOpen) placeMenu(pinned.top, pinned.left, w);
+    if (!dragging && pinned && pinned.v === video && (opened() || root.matches(":hover"))) {
+      placePopups(pinned.top, pinned.left, w);
       return;
     }
     // A narrow video gets the icon only.
@@ -418,19 +533,29 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
     const top = Math.min(Math.max(r.top + INSET + at.y * roomY, visTop), Math.max(visTop, visBottom));
     root.style.setProperty("transform", `translate(${Math.round(left)}px, ${Math.round(top)}px)`, "important");
     pinned = { v: video, left, top };
-    if (menuOpen) placeMenu(top, left, w);
+    placePopups(top, left, w);
   }
 
-  // The menu opens below the button, or above it near the bottom of the window; aligned with
-  // whichever of its sides is nearer the video's middle.
-  function placeMenu(top, left, w) {
-    const h = menu.offsetHeight;
-    const below = top + 36 + h < innerHeight;
-    menu.style.top = below ? "36px" : `${-h - 4}px`;
+  // The menu and the panel open below the button, or above it where the window has more room
+  // there; aligned with whichever of its sides is nearer the video's middle, and kept inside the
+  // window.
+  function placePopup(el, top, left, w) {
+    const h = el.offsetHeight;
+    const below = top + 36 + h < innerHeight || top < innerHeight - top - 36;
+    el.style.top = below ? "36px" : `${-h - 4}px`;
     const { r } = rects();
     const rightHalf = left + w / 2 > r.left + r.width / 2;
-    menu.style.left = rightHalf ? "" : "0";
-    menu.style.right = rightHalf ? "0" : "";
+    const pw = el.offsetWidth;
+    // Its left edge in the window, then how far it must move to stay in it.
+    const at = rightHalf ? left + w - pw : left;
+    const shift = Math.min(0, innerWidth - 8 - (at + pw)) + Math.max(0, 8 - at);
+    el.style.left = rightHalf ? "" : `${shift}px`;
+    el.style.right = rightHalf ? `${-shift}px` : "";
+  }
+
+  function placePopups(top, left, w) {
+    if (menuOpen) placePopup(menu, top, left, w);
+    if (panelOpen) placePopup(panel, top, left, w);
   }
 
   // Snap a free spot (fractions, after a drag) to the nearest edge.
@@ -460,6 +585,7 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
       video = v;
       held = null;
       closeMenu();
+      closePanel();
     }
     if (!attach()) return hide(true);
     root.style.setProperty("display", "block", "important");
@@ -470,11 +596,12 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
 
   // `now`: at once and whatever has the focus (dismissed, the video gone).
   function hide(now) {
-    if (!now && (menuOpen || dragging || keyboardOn())) return;
+    if (!now && (opened() || dragging || keyboardOn())) return;
     pinned = null;
     if (now) {
       held = null;
       closeMenu();
+      closePanel();
       shadow.activeElement?.blur();
     }
     pill.classList.remove("shown");
@@ -515,7 +642,7 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
       const r = held && held.r;
       const over =
         r && pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top && pointer.y <= r.bottom;
-      if (!held || !(onButton || menuOpen || dragging || keyboardOn() || (over && Date.now() - held.since < HOLD_MS))) {
+      if (!held || !(onButton || opened() || dragging || keyboardOn() || (over && Date.now() - held.since < HOLD_MS))) {
         const was = held;
         held = null;
         video = null;
@@ -530,7 +657,7 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
     const r = video.getBoundingClientRect();
     const over =
       pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top && pointer.y <= r.bottom;
-    if (!onButton && !menuOpen && !dragging && !keyboardOn() && (!over || Date.now() - lastMove > IDLE_MS)) {
+    if (!onButton && !opened() && !dragging && !keyboardOn() && (!over || Date.now() - lastMove > IDLE_MS)) {
       return hide();
     }
     position();
@@ -564,7 +691,7 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
       allowed = !never && Boolean(r && r.on);
       askedAt = Date.now();
       // Switched off meanwhile: gone now, unless the menu or a drag has it in hand.
-      if (!allowed && video && !menuOpen && !dragging) {
+      if (!allowed && video && !opened() && !dragging) {
         video = null;
         hide(true);
       }
@@ -585,11 +712,14 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
   }
 
   // ---- acting ---------------------------------------------------------------------------------
-  async function download() {
+  // `format`: the panel's choice (FORMATS), downloaded at once by the app; none: its Download
+  // video window opens, to choose there.
+  async function download(format) {
     if (busy || !video) return;
     busy = true;
     try {
       closeMenu();
+      closePanel();
       // Asked now, not kept: one <video> plays many videos at the same address (a feed's
       // previews). A video gone from under the button: what it played then (#503).
       const { drm, src, url, at } = held ? held.d : describe(video, video.getBoundingClientRect());
@@ -598,7 +728,7 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
       // A page that moved in place keeps its first page's og:title; its document title follows.
       const og = location.href === landedAt ? document.querySelector('meta[property="og:title"]')?.content : "";
       const title = (og || document.title || "").trim();
-      const r = await send({ type: "video", src, title, url, at });
+      const r = await send({ type: "video", src, title, url, at, ...(format ? { format } : {}) });
       if (r.gone) return;
       flash(r.ok ? "ok" : "err", t(r.ok ? "video_sent" : r.why === "options" ? "video_off" : r.why === "unnamed" ? "video_unnamed" : "video_failed"));
     } finally {
@@ -622,7 +752,31 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
     }, 2200);
   }
 
+  // The first format takes the focus, as a menu's first item does: the arrows, Enter and
+  // Escape work at once, after a click too.
+  function openPanel() {
+    closeMenu();
+    panelOpen = true;
+    panel.classList.add("open");
+    go.setAttribute("aria-expanded", "true");
+    position();
+    requestAnimationFrame(() => panelOpen && panel.classList.add("in"));
+    panel.querySelector(".fmt").focus({ preventScroll: true });
+  }
+
+  function closePanel() {
+    if (!panelOpen) return;
+    panelOpen = false;
+    panel.classList.remove("open", "in");
+    go.setAttribute("aria-expanded", "false");
+    // A format clicked keeps no focus behind: a focused button keeps the button on screen.
+    if (panel.contains(shadow.activeElement)) shadow.activeElement.blur();
+  }
+
+  const togglePanel = () => (panelOpen ? closePanel() : openPanel());
+
   function openMenu() {
+    closePanel();
     menuOpen = true;
     menu.classList.add("open");
     more.setAttribute("aria-expanded", "true");
@@ -641,6 +795,14 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
     if (!e.isTrusted) return;
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act) run(act);
+  });
+
+  // A format: downloaded in it at once. "More options…": the app's window, as before the panel.
+  panel.addEventListener("click", (e) => {
+    if (!e.isTrusted) return;
+    const fmt = e.target.closest("[data-fmt]")?.dataset.fmt;
+    if (fmt) return void download(fmt);
+    if (e.target.closest("[data-act=window]")) download();
   });
 
   async function run(act) {
@@ -675,7 +837,17 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
 
   // Keys: Escape closes the menu, arrows move through it.
   shadow.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && menuOpen) {
+    if (e.key === "Escape" && panelOpen) {
+      closePanel();
+      go.focus();
+      e.stopPropagation();
+    } else if (panelOpen && (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      const items = [...panel.querySelectorAll("button")];
+      const i = items.indexOf(shadow.activeElement);
+      const back = e.key === "ArrowUp" || e.key === (panel.dir === "rtl" ? "ArrowRight" : "ArrowLeft");
+      items[(Math.max(i, 0) + (back ? items.length - 1 : 1)) % items.length].focus();
+      e.preventDefault();
+    } else if (e.key === "Escape" && menuOpen) {
       closeMenu();
       more.focus();
       e.stopPropagation();
@@ -731,7 +903,7 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
     dragging = null;
     pill.classList.remove("dragging");
     if (!d.moved) {
-      if (e.type === "pointerup") download();
+      if (e.type === "pointerup") togglePanel();
       return;
     }
     place = snap(d.at);
@@ -763,7 +935,7 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
   go.addEventListener("pointercancel", endDrag);
   // Keyboard: Enter / Space (a real button's click without a pointer).
   go.addEventListener("click", (e) => {
-    if (e.detail === 0 && e.isTrusted) download();
+    if (e.detail === 0 && e.isTrusted) togglePanel();
   });
 
   // ---- wiring -----------------------------------------------------------------------------------
@@ -782,7 +954,10 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
   globalThis.__mynoxVideoButton = { alive: () => Boolean(ext.runtime?.id), teardown };
   addEventListener("pointermove", onMove, { capture: true, passive: true });
   addEventListener("pointerdown", (e) => {
-    if (menuOpen && !e.composedPath().includes(root)) closeMenu();
+    if (opened() && !e.composedPath().includes(root)) {
+      closeMenu();
+      closePanel();
+    }
   }, { capture: true, passive: true });
   // A video with the keyboard's focus, or a player around one (its controls), gets the button
   // too, kept while the focus stays there; Tab goes from there to the button.
@@ -821,6 +996,13 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
       focusedPlayer.focus();
     }
   });
-  document.addEventListener("fullscreenchange", () => video && show(video));
+  // Into or out of fullscreen: a shown button moves into (or out of) the fullscreen element. A
+  // hidden one stays hidden until the pointer moves, as the player's own controls do.
+  document.addEventListener("fullscreenchange", () => {
+    closeMenu();
+    closePanel();
+    if (video && pill.classList.contains("shown")) show(video);
+  });
+  addEventListener("keydown", () => (lastKey = Date.now()), { capture: true, passive: true });
   addEventListener("blur", () => hide());
 })();

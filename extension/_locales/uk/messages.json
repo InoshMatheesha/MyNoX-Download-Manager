@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Перетягніть, щоб перемістити вздовж краю відео"
   },
+  "video_panel": {
+    "message": "Завантажити як"
+  },
+  "video_panel_video": {
+    "message": "Відео · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Аудіо"
+  },
+  "video_panel_best": {
+    "message": "Найкраща якість"
+  },
+  "video_panel_original": {
+    "message": "Оригінал"
+  },
+  "video_panel_original_note": {
+    "message": "як на сайті"
+  },
+  "video_panel_window": {
+    "message": "Інші параметри…"
+  },
   "menu_selected": {
     "message": "Завантажити вибрані посилання за допомогою MyNoX Download Manager"
   },

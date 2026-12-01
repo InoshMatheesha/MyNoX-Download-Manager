@@ -554,6 +554,14 @@
             "null"
           ]
         },
+        "video_format": {
+          "default": null,
+          "description": "The format picked in that button's panel ([`VIDEO_FORMATS`]): the video is looked up and\ndownloaded at once in it, without the window; none (or another word): the window opens.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "video_page": {
           "default": null,
           "description": "From the browser's download button over a video: open the Download video window for this\npage (its address; an embedded player's own).",

@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Kéo để di chuyển dọc theo cạnh video"
   },
+  "video_panel": {
+    "message": "Tải xuống dạng"
+  },
+  "video_panel_video": {
+    "message": "Video · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Âm thanh"
+  },
+  "video_panel_best": {
+    "message": "Chất lượng tốt nhất"
+  },
+  "video_panel_original": {
+    "message": "Gốc"
+  },
+  "video_panel_original_note": {
+    "message": "như trên trang web"
+  },
+  "video_panel_window": {
+    "message": "Tùy chọn khác…"
+  },
   "menu_selected": {
     "message": "Tải xuống các liên kết đã chọn bằng MyNoX Download Manager"
   },

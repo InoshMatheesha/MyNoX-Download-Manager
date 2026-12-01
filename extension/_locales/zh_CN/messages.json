@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "拖动以沿视频边缘移动"
   },
+  "video_panel": {
+    "message": "下载为"
+  },
+  "video_panel_video": {
+    "message": "视频 · MP4"
+  },
+  "video_panel_audio": {
+    "message": "音频"
+  },
+  "video_panel_best": {
+    "message": "最佳质量"
+  },
+  "video_panel_original": {
+    "message": "原始"
+  },
+  "video_panel_original_note": {
+    "message": "与网站上的相同"
+  },
+  "video_panel_window": {
+    "message": "更多选项…"
+  },
   "menu_selected": {
     "message": "使用 MyNoX Download Manager 下载选定链接"
   },

@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Перетащите, чтобы переместить по краю видео"
   },
+  "video_panel": {
+    "message": "Скачать как"
+  },
+  "video_panel_video": {
+    "message": "Видео · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Аудио"
+  },
+  "video_panel_best": {
+    "message": "Лучшее качество"
+  },
+  "video_panel_original": {
+    "message": "Оригинал"
+  },
+  "video_panel_original_note": {
+    "message": "как на сайте"
+  },
+  "video_panel_window": {
+    "message": "Другие параметры…"
+  },
   "menu_selected": {
     "message": "Загрузить выбранные ссылки с MyNoX Download Manager"
   },

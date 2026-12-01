@@ -4259,6 +4259,15 @@ column	Upload speed	Upload speed
 #. choice under Send downloads to: an MyNoX running on another computer of the network, such as a home server; keep the name MyNoX Download Manager as it is
 extension	Another MyNoX Download Manager (a server)	Another MyNoX Download Manager (a server)
 #. text in the browser extension
+#. that panel: the small line under Original (the sound not converted to another format)
+extension	as the site has it	as the site has it
+#. text in the browser extension
+#. that panel: heading over the sound-only formats (MP3, Opus, the original sound)
+extension	Audio	Audio
+#. text in the browser extension
+#. that panel: the video in the best quality the site offers
+extension	Best quality	Best quality
+#. text in the browser extension
 #. the name this browser gets in the other MyNoX's list of paired devices
 extension	Browser extension	Browser extension
 #. text in the browser extension
@@ -4281,6 +4290,9 @@ extension	Download	Download
 #. text in the browser extension
 #. command in the browser's right-click menu on a page: download the links of the whole page; keep the name MyNoX Download Manager as it is
 extension	Download all links with MyNoX Download Manager	Download all links with MyNoX Download Manager
+#. text in the browser extension
+#. heading of the panel the download button over a video opens: pick the format to download the video in
+extension	Download as	Download as
 #. text in the browser extension
 #. command in the browser's right-click menu on selected text: download the links in the selection; keep the name MyNoX Download Manager as it is
 extension	Download selected links with MyNoX Download Manager	Download selected links with MyNoX Download Manager
@@ -4350,6 +4362,9 @@ extension	Media on this page	Media on this page
 #. the small arrow next to the Download video button that opens its menu (read aloud by screen readers)
 extension	More options	More options
 #. text in the browser extension
+#. that panel: opens MyNoX Download Manager's Download video window, with every quality and subtitles
+extension	More options…	More options…
+#. text in the browser extension
 #. the extension's name in the browser's list of extensions and on its toolbar button; keep the name MyNoX Download Manager as it is
 extension	MyNoX Download Manager	MyNoX Download Manager
 #. text in the browser extension
@@ -4397,6 +4412,9 @@ extension	Open MyNoX Download Manager	Open MyNoX Download Manager
 #. button in the toolbar button's popup: open the app's Options
 #. the trailing ... means it is still going on: keep it
 extension	Options...	Options...
+#. text in the browser extension
+#. that panel: the video's sound as the site has it, not converted
+extension	Original	Original
 #. text in the browser extension
 #. button: pair this browser with the other MyNoX using the code
 extension	Pair	Pair
@@ -4463,6 +4481,9 @@ extension	Update MyNoX Download Manager to use everything this extension offers	
 #. text in the browser extension
 #. why a download stayed with the browser: the app's setting 'Use advanced browser integration' is off; keep the setting's name as the app shows it
 extension	Use advanced browser integration is off in Options → General.	Use advanced browser integration is off in Options → General.
+#. text in the browser extension
+#. that panel: heading over the video qualities (each an MP4 file)
+extension	Video · MP4	Video · MP4
 #. text in the browser extension
 #. pairing failed: codes tried too fast
 extension	Wait a moment, then try again.	Wait a moment, then try again.

@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "ವೀಡಿಯೊದ ಅಂಚಿನಲ್ಲಿ ಅದನ್ನು ಸರಿಸಲು ಎಳೆಯಿರಿ"
   },
+  "video_panel": {
+    "message": "ಈ ರೂಪದಲ್ಲಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ"
+  },
+  "video_panel_video": {
+    "message": "ವೀಡಿಯೊ · MP4"
+  },
+  "video_panel_audio": {
+    "message": "ಆಡಿಯೊ"
+  },
+  "video_panel_best": {
+    "message": "ಅತ್ಯುತ್ತಮ ಗುಣಮಟ್ಟ"
+  },
+  "video_panel_original": {
+    "message": "ಮೂಲ"
+  },
+  "video_panel_original_note": {
+    "message": "ಸೈಟ್‌ನಲ್ಲಿರುವಂತೆ"
+  },
+  "video_panel_window": {
+    "message": "ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು…"
+  },
   "menu_selected": {
     "message": "MyNoX Download Manager ನೊಂದಿಗೆ ಆಯ್ದ ಲಿಂಕ್‌ಗಳನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ"
   },

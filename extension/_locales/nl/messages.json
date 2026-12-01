@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Sleep om de knop langs de rand van de video te verplaatsen"
   },
+  "video_panel": {
+    "message": "Downloaden als"
+  },
+  "video_panel_video": {
+    "message": "Video · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Audio"
+  },
+  "video_panel_best": {
+    "message": "Beste kwaliteit"
+  },
+  "video_panel_original": {
+    "message": "Origineel"
+  },
+  "video_panel_original_note": {
+    "message": "zoals de site het heeft"
+  },
+  "video_panel_window": {
+    "message": "Meer opties…"
+  },
   "menu_selected": {
     "message": "Geselecteerde koppelingen downloaden met MyNoX Download Manager"
   },

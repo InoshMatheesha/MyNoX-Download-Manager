@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Potiahnutím ho presuniete pozdĺž okraja videa"
   },
+  "video_panel": {
+    "message": "Stiahnuť ako"
+  },
+  "video_panel_video": {
+    "message": "Video · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Zvuk"
+  },
+  "video_panel_best": {
+    "message": "Najlepšia kvalita"
+  },
+  "video_panel_original": {
+    "message": "Pôvodný"
+  },
+  "video_panel_original_note": {
+    "message": "tak, ako je na webe"
+  },
+  "video_panel_window": {
+    "message": "Ďalšie možnosti…"
+  },
   "menu_selected": {
     "message": "Stiahnuť vybrané odkazy pomocou MyNoX Download Manager"
   },

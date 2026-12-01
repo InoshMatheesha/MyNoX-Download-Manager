@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "በቪዲዮው ጠርዝ ላይ ለማንቀሳቀስ ይጎትቱ"
   },
+  "video_panel": {
+    "message": "አውርድ እንደ"
+  },
+  "video_panel_video": {
+    "message": "ቪዲዮ · MP4"
+  },
+  "video_panel_audio": {
+    "message": "ድምጽ"
+  },
+  "video_panel_best": {
+    "message": "ምርጥ ጥራት"
+  },
+  "video_panel_original": {
+    "message": "ኦሪጅናል"
+  },
+  "video_panel_original_note": {
+    "message": "ጣቢያው እንዳለው"
+  },
+  "video_panel_window": {
+    "message": "ተጨማሪ አማራጮች…"
+  },
   "menu_selected": {
     "message": "የተመረጡ አገናኞችን በMyNoX Download Manager ያውርዱ"
   },

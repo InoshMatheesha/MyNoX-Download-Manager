@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Превуците да бисте га померили дуж ивице видео снимка"
   },
+  "video_panel": {
+    "message": "Преузми као"
+  },
+  "video_panel_video": {
+    "message": "Видео · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Звук"
+  },
+  "video_panel_best": {
+    "message": "Најбољи квалитет"
+  },
+  "video_panel_original": {
+    "message": "Оригинал"
+  },
+  "video_panel_original_note": {
+    "message": "како је на сајту"
+  },
+  "video_panel_window": {
+    "message": "Још опција…"
+  },
   "menu_selected": {
     "message": "Преузми изабране везе помоћу MyNoX Download Manager"
   },

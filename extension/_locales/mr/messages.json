@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "व्हिडिओच्या काठावर हलवण्यासाठी ड्रॅग करा"
   },
+  "video_panel": {
+    "message": "या स्वरूपात डाउनलोड करा"
+  },
+  "video_panel_video": {
+    "message": "व्हिडिओ · MP4"
+  },
+  "video_panel_audio": {
+    "message": "ऑडिओ"
+  },
+  "video_panel_best": {
+    "message": "सर्वोत्तम गुणवत्ता"
+  },
+  "video_panel_original": {
+    "message": "मूळ"
+  },
+  "video_panel_original_note": {
+    "message": "साइटवर आहे तसे"
+  },
+  "video_panel_window": {
+    "message": "अधिक पर्याय…"
+  },
   "menu_selected": {
     "message": "MyNoX Download Manager सह निवडलेल्या लिंक्स डाउनलोड करा"
   },

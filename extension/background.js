@@ -1930,6 +1930,10 @@ function playingAt(x, y) {
   }
 }
 
+// The formats the button's panel offers (video.js FORMATS; the app's mynox_ipc::VIDEO_FORMATS):
+// any other word from a page goes nowhere.
+const VIDEO_FORMATS = ["best", "2160", "1440", "1080", "720", "480", "360", "mp3-320", "mp3-128", "opus", "audio"];
+
 const isYouTube = (url) => /(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be)$/i.test(siteOf(url));
 
 // The watch address of what the player at `at` (the video's middle, in the sender's frame) plays,
@@ -2003,6 +2007,8 @@ async function pageMessage(m, sender) {
       url: own,
       ...(src ? { src } : {}),
       title: typeof m.title === "string" ? m.title.slice(0, 300) : "",
+      // The panel's format: the app downloads at once in it, without its window.
+      ...(VIDEO_FORMATS.includes(m.format) ? { format: m.format } : {}),
       referrer: tab.url && tab.url !== own ? tab.url : "",
       // The cookies of what yt-dlp is given (the app files them under its host): the stream's
       // own server may not be the page's, and the page's cookies are not for it.

@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "വീഡിയോയുടെ അരികിലൂടെ നീക്കാൻ വലിച്ചിടുക"
   },
+  "video_panel": {
+    "message": "ഇങ്ങനെ ഡൗൺലോഡ് ചെയ്യുക"
+  },
+  "video_panel_video": {
+    "message": "വീഡിയോ · MP4"
+  },
+  "video_panel_audio": {
+    "message": "ഓഡിയോ"
+  },
+  "video_panel_best": {
+    "message": "മികച്ച നിലവാരം"
+  },
+  "video_panel_original": {
+    "message": "യഥാർത്ഥം"
+  },
+  "video_panel_original_note": {
+    "message": "സൈറ്റിലുള്ളതുപോലെ"
+  },
+  "video_panel_window": {
+    "message": "കൂടുതൽ ഓപ്ഷനുകൾ…"
+  },
   "menu_selected": {
     "message": "MyNoX Download Manager ഉപയോഗിച്ച് തിരഞ്ഞെടുത്ത ലിങ്കുകൾ ഡൗൺലോഡ് ചെയ്യുക"
   },

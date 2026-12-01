@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Vedä siirtääksesi sitä videon reunaa pitkin"
   },
+  "video_panel": {
+    "message": "Lataa muodossa"
+  },
+  "video_panel_video": {
+    "message": "Video · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Ääni"
+  },
+  "video_panel_best": {
+    "message": "Paras laatu"
+  },
+  "video_panel_original": {
+    "message": "Alkuperäinen"
+  },
+  "video_panel_original_note": {
+    "message": "kuten sivustolla"
+  },
+  "video_panel_window": {
+    "message": "Lisää vaihtoehtoja…"
+  },
   "menu_selected": {
     "message": "Lataa valitut linkit sovelluksella MyNoX Download Manager"
   },

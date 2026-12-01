@@ -6,6 +6,12 @@ are in [CHANGELOG.md](CHANGELOG.md). Ideas and bug reports are welcome in
 
 ✅ done · 🔄 being built · 📋 planned
 
+## Version 1.0.9
+
+- ✅ Formats (MP4 qualities, MP3, Opus, the original sound) in a glass panel on the browser's
+  Download video button, downloaded at once
+- ✅ The button over a video fades in fullscreen
+
 ## Version 1.0.8
 
 - ✅ Video downloads work when Windows started MyNoX (no "Permission denied" in System32)

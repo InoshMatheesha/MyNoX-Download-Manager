@@ -26,7 +26,8 @@
 // .m3u8 or .mpd, served as text/plain or octet-stream, #171), sniffed (#171 without yt-dlp: such
 // streams found only when asked, by the button and the media list, a text decoy never), media (the
 // toolbar button's list of the media a tab loaded: streams, files, a protected stream; #38), video (shown, clicked, dragged,
-// kept; "never on the site" in the last browser), panelOptions (the button follows Options in
+// kept; "never on the site" in the last browser), panelFormat (a format picked in the button's
+// panel: downloaded at once, without the window; needs yt-dlp), panelOptions (the button follows Options in
 // an open tab: off, on, the site listed; #532), videoFocus (mouse idle/fullscreen and keyboard
 // focus, #480), start (MyNoX not running: the host starts it),
 // remote (Send downloads to → Another MyNoX, #157: paired from the popup, a link downloaded by a
@@ -1025,7 +1026,21 @@ export async function videoFocus(session) {
   await until("the hovered video button", 5000, shown);
   await session.key("Tab");
   if (!(await session.evaluate('document.activeElement?.localName === "mynox-video-button"'))) throw new Error("Tab from a mouse-focused player skipped the video button");
-  return "mouse focus fades in normal view and fullscreen; keyboard focus stays, Tab enters and leaves, switching to the mouse fades again";
+
+  // Fullscreen with the player focused from the keyboard (YouTube's F key): the button fades
+  // there once the keys rest, as the player's own controls do; it stayed for good before.
+  await session.key("Tab"); // From the button back through the player, on to the next control.
+  await session.evaluate('document.querySelector("#focus-player").previousElementSibling.focus()');
+  await session.mouse(1, 1);
+  await session.key("Tab");
+  if (!(await focused("focus-player")) || !(await keyboard())) throw new Error("Tab did not give the player keyboard focus again");
+  await until("the keyboard video button again", 5000, shown);
+  await session.evaluate('document.querySelector("#focus-player").requestFullscreen()');
+  if (!(await session.evaluate('document.fullscreenElement?.id === "focus-player"'))) throw new Error("player did not enter fullscreen from the keyboard");
+  await idle();
+  if (await shown()) throw new Error("a keyboard-focused player kept the fullscreen video button after the keys rested");
+  await session.evaluate("document.exitFullscreen()");
+  return "mouse focus fades in normal view and fullscreen; keyboard focus stays (fades in fullscreen once the keys rest), Tab enters and leaves, switching to the mouse fades again";
 }
 
 // Point at the video (rectangle `v`) until the button shows; its rectangle, or null.
@@ -1039,12 +1054,23 @@ async function hover(session, v) {
   return null;
 }
 
-// Click the button's main part: the app's Download video window opens; the address it shows.
+// The button's main part clicked (its format panel opens, the first format focused), then More
+// options… (the panel's last item, the arrow up from the first): what a click alone did before.
+async function viaPanel(session, b) {
+  await session.mouse(b.l + 14, (b.t + b.b) / 2, "click");
+  await sleep(300);
+  await session.key("ArrowUp");
+  await session.key("Enter");
+}
+
+// Click the button's main part (its format panel opens, the first format focused), then the
+// panel's last item, More options… (the arrow up from the first): the app's Download video window
+// opens; the address it shows.
 async function clickButton(session, b) {
   const pid = appPid();
   appWindows(pid, VIDEO_WINDOW);
   await until("the Download video window closed", 5000, () => !appWindows(pid).includes(VIDEO_WINDOW));
-  await session.mouse(b.l + 14, (b.t + b.b) / 2, "click");
+  await viaPanel(session, b);
   await until("the Download video window", 15000, () => appWindows(pid).includes(VIDEO_WINDOW));
   const address = await until("the Download video window's address", 10000, () => videoAddress(pid));
   appWindows(pid, VIDEO_WINDOW);
@@ -1944,7 +1970,7 @@ const CASES = {
       done.push(await named(`${kind} button`, () => streamLookedUp(async () => {
         const b = await hover(t.session, v);
         if (!b) throw new Error("no button over the stream's player");
-        await t.session.mouse(b.l + 14, (b.t + b.b) / 2, "click");
+        await viaPanel(t.session, b);
       }, manifest, page, cookie)));
       // The right-click menu on the player (Firefox: its menu can be driven headless).
       if (t.session.menu) {
@@ -2133,6 +2159,39 @@ const CASES = {
 
   async video(t) {
     return videoButton(t.session, t.last);
+  },
+
+  // The button's format panel: a click opens it with its first format (Best quality) focused,
+  // Enter picks it, and MyNoX looks the video up with yt-dlp and downloads it at once into the
+  // Video folder, without its Download video window.
+  async panelFormat(t) {
+    if (!ytdlp) throw new Skip("no yt-dlp (E2E_YTDLP or PATH)");
+    await t.session.navigate(`${LAB}/page?video=${encodeURIComponent("/gen/1M/clip.mp4")}`);
+    const v = await rect(t.session, "#video");
+    const b = await hover(t.session, v);
+    if (!b) throw new Error("no button over the video");
+    const pid = appPid();
+    appWindows(pid, VIDEO_WINDOW);
+    const known = new Set((await mynoxList()).map((d) => d.id));
+    await t.session.mouse(b.l + 14, (b.t + b.b) / 2, "click");
+    await sleep(300);
+    if (appWindows(pid).includes(VIDEO_WINDOW)) throw new Error("a click opened the window, not the panel");
+    await t.session.key("Enter");
+    let last = null;
+    const item = await until("the video downloaded from the panel", 90000, async () => {
+      const d = (await mynoxList()).find((x) => !known.has(x.id));
+      last = d || last;
+      if (d && d.status === "Error") throw new Error(`MyNoX's download failed: ${d.error}`);
+      return d && d.status === "Complete" && d;
+    }).catch((e) => {
+      if (last) e.message += ` (MyNoX: ${last.file} ${last.status} ${last.downloaded}/${last.size})`;
+      if (appWindows(pid).includes(VIDEO_WINDOW)) e.message += " (the Download video window opened instead)";
+      throw e;
+    });
+    if (appWindows(pid).includes(VIDEO_WINDOW)) throw new Error("the Download video window opened too");
+    if (path.dirname(path.resolve(item.path)) !== path.join(downloads, "Video")) throw new Error(`saved in ${item.path}, not the Video folder`);
+    if (!fs.existsSync(item.path) || fs.statSync(item.path).size !== 1 << 20) throw new Error(`${item.path}: not the 1 MB clip`);
+    return `Best quality from the panel: ${item.file} in Video, ${fs.statSync(item.path).size} bytes, no window`;
   },
 
   // MyNoX not running: the host starts it (off the screens, with the test's data folder: both

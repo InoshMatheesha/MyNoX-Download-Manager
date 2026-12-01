@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Trageți pentru a-l muta de-a lungul marginii videoclipului"
   },
+  "video_panel": {
+    "message": "Descarcă ca"
+  },
+  "video_panel_video": {
+    "message": "Video · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Audio"
+  },
+  "video_panel_best": {
+    "message": "Cea mai bună calitate"
+  },
+  "video_panel_original": {
+    "message": "Original"
+  },
+  "video_panel_original_note": {
+    "message": "așa cum îl are site-ul"
+  },
+  "video_panel_window": {
+    "message": "Mai multe opțiuni…"
+  },
   "menu_selected": {
     "message": "Descărcați linkurile selectate cu MyNoX Download Manager"
   },

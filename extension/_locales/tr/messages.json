@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Videonun kenarı boyunca taşımak için sürükleyin"
   },
+  "video_panel": {
+    "message": "Farklı indir"
+  },
+  "video_panel_video": {
+    "message": "Video · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Ses"
+  },
+  "video_panel_best": {
+    "message": "En iyi kalite"
+  },
+  "video_panel_original": {
+    "message": "Orijinal"
+  },
+  "video_panel_original_note": {
+    "message": "sitedeki haliyle"
+  },
+  "video_panel_window": {
+    "message": "Diğer seçenekler…"
+  },
   "menu_selected": {
     "message": "Seçili bağlantıları MyNoX Download Manager ile indir"
   },

@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "ลากเพื่อย้ายไปตามขอบวิดีโอ"
   },
+  "video_panel": {
+    "message": "ดาวน์โหลดเป็น"
+  },
+  "video_panel_video": {
+    "message": "วิดีโอ · MP4"
+  },
+  "video_panel_audio": {
+    "message": "เสียง"
+  },
+  "video_panel_best": {
+    "message": "คุณภาพดีที่สุด"
+  },
+  "video_panel_original": {
+    "message": "ต้นฉบับ"
+  },
+  "video_panel_original_note": {
+    "message": "ตามที่เว็บไซต์มี"
+  },
+  "video_panel_window": {
+    "message": "ตัวเลือกเพิ่มเติม…"
+  },
   "menu_selected": {
     "message": "ดาวน์โหลดลิงก์ที่เลือกด้วย MyNoX Download Manager"
   },

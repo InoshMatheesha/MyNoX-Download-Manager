@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Húzza a videó szélére a mozgatáshoz"
   },
+  "video_panel": {
+    "message": "Letöltés mint"
+  },
+  "video_panel_video": {
+    "message": "Videó · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Hang"
+  },
+  "video_panel_best": {
+    "message": "Legjobb minőség"
+  },
+  "video_panel_original": {
+    "message": "Eredeti"
+  },
+  "video_panel_original_note": {
+    "message": "ahogy az oldalon van"
+  },
+  "video_panel_window": {
+    "message": "További lehetőségek…"
+  },
   "menu_selected": {
     "message": "Kijelölt hivatkozások letöltése az MyNoX Download Manager alkalmazással"
   },

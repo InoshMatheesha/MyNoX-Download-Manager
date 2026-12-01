@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "ভিডিওর প্রান্ত বরাবর সরাতে টেনে আনুন"
   },
+  "video_panel": {
+    "message": "এভাবে ডাউনলোড করুন"
+  },
+  "video_panel_video": {
+    "message": "ভিডিও · MP4"
+  },
+  "video_panel_audio": {
+    "message": "অডিও"
+  },
+  "video_panel_best": {
+    "message": "সেরা গুণমান"
+  },
+  "video_panel_original": {
+    "message": "মূল"
+  },
+  "video_panel_original_note": {
+    "message": "সাইটে যেমন আছে"
+  },
+  "video_panel_window": {
+    "message": "আরও বিকল্প…"
+  },
   "menu_selected": {
     "message": "MyNoX Download Manager দিয়ে নির্বাচিত লিঙ্কগুলি ডাউনলোড করুন"
   },

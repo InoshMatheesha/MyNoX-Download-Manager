@@ -500,6 +500,9 @@ pub struct App {
     /// A video's page as "Download video from a page" looked it up, by item: its first start
     /// downloads from it instead of asking yt-dlp again (only in memory; fresh for a while).
     looked: std::collections::HashMap<u64, mynox_tools::resolve::Page>,
+    /// Videos the browser's button asked for in a format (its panel), being looked up: added and
+    /// started when the look-up comes back ([`App::finish_quick_videos`]).
+    quick_videos: Vec<QuickVideo>,
     /// The browser extension's offer (extension.rs), and whether this run has weighed it.
     extension: Option<crate::extension::Extension>,
     extension_weighed: bool,
@@ -1123,6 +1126,7 @@ impl App {
             helpers: None,
             shown_existing: None,
             looked: Default::default(),
+            quick_videos: Vec::new(),
             extension: None,
             extension_weighed: false,
             auto_update: None,
@@ -2373,6 +2377,17 @@ impl App {
         // The browser's download button over a video: the Download video window, looking the
         // page up at once. The main window stays where it is (hidden, minimized): only the
         // dialog opens, as its window is its own.
+        // Its panel's format: looked up off this thread, then downloaded without the window;
+        // the window instead when yt-dlp isn't there (it offers to install it).
+        if let Some(page) = cmd.video_page.clone()
+            && let Some(format) = cmd.video_format.clone()
+            && let Some(tool) = mynox_tools::tools_dir()
+                .as_deref()
+                .and_then(mynox_tools::installed)
+        {
+            self.quick_video(tool.exe, page, format, cmd, ctx);
+            return;
+        }
         if let Some(page) = cmd.video_page.as_deref() {
             self.show_for_dialog(ctx);
             let page = page.to_owned();
@@ -3488,6 +3503,98 @@ impl App {
                 ))
             }
         }
+    }
+
+    /// The browser's button panel picked `format` for `page`: yt-dlp looks it up on its own
+    /// thread, as the Download video window would, and [`App::finish_quick_videos`] adds it.
+    fn quick_video(
+        &mut self,
+        exe: PathBuf,
+        page: String,
+        format: String,
+        cmd: ipc::Command,
+        ctx: &egui::Context,
+    ) {
+        let slot: QuickSlot = std::sync::Arc::new(std::sync::Mutex::new(None));
+        let (out, at, browser, ctx) = (
+            slot.clone(),
+            page.clone(),
+            crate::videodlg::from_browser(&cmd),
+            ctx.clone(),
+        );
+        std::thread::spawn(move || {
+            let res = mynox_tools::resolve::look_up(&exe, &at, &browser).map_err(|e| e.to_string());
+            *out.lock().unwrap_or_else(|e| e.into_inner()) = Some(res);
+            ctx.request_repaint();
+        });
+        self.quick_videos.push(QuickVideo {
+            slot,
+            page,
+            format,
+            cmd,
+        });
+    }
+
+    /// Looked-up videos from the button's panel: each added in its format and started (from
+    /// that look-up, VideoJob's `page`), named by its title, in the Video category's folder or
+    /// Music's for a sound. A list, a failure, or no such format: the Download video window for
+    /// the page instead, which says what is there.
+    fn finish_quick_videos(&mut self, ctx: &egui::Context) {
+        let mut waiting = Vec::new();
+        for q in std::mem::take(&mut self.quick_videos) {
+            let done = q.slot.lock().unwrap_or_else(|e| e.into_inner()).take();
+            let Some(res) = done else {
+                waiting.push(q);
+                continue;
+            };
+            let merge = mynox_tools::tools_dir()
+                .as_deref()
+                .and_then(mynox_tools::ffmpeg::installed)
+                .is_some();
+            let picked = match res {
+                Ok(mynox_tools::resolve::Looked::Video(v)) => {
+                    mynox_tools::resolve::preset(&v, &q.format, merge).map(|c| (v, c))
+                }
+                _ => None,
+            };
+            let (Some((mut v, choice)), Ok(page)) = (picked, url::Url::parse(&q.page)) else {
+                self.show_for_dialog(ctx);
+                self.video_dlg = Some(self.video_dialog(Some((&q.page, q.cmd))));
+                continue;
+            };
+            // No page reader for this site: the page's own title rather than a hash (#345).
+            if let Some(title) = q.cmd.video_title.as_deref().map(str::trim)
+                && !title.is_empty()
+                && mynox_tools::resolve::named_after_address(&v.title, &q.page)
+            {
+                v.title = title.to_owned();
+            }
+            let sound = mynox_tools::resolve::is_audio(&choice) && !Category::Music.deleted();
+            let category = if sound {
+                Category::Music
+            } else {
+                Category::Video
+            };
+            let dir = self.settings.category_dir(category, &self.downloads);
+            let name = format!(
+                "{}.{}",
+                mynox_engine::naming::sanitize(&v.title),
+                choice.ext
+            );
+            self.add_video(crate::videodlg::VideoAdd {
+                page,
+                selector: choice.selector,
+                dest: dir.join(name),
+                category,
+                size: choice.size,
+                start_now: true,
+                context: q.cmd,
+                subs: Default::default(),
+                remember: None,
+                looked: v.page.take(),
+            });
+        }
+        self.quick_videos.extend(waiting);
     }
 
     /// Download video from a page, opened for a page (looked up at once) or from the menu: Save
@@ -8903,6 +9010,7 @@ impl App {
             self.open_file_info(new, context, ctx);
         }
         self.finish_stopped();
+        self.finish_quick_videos(ctx);
         let mut actions = Vec::new();
         // A progress window can be hidden in the tray only when there is one to bring it back.
         // Off-screen test copies have no tray icon: their windows are drawn as if they had one
@@ -8987,6 +9095,21 @@ impl App {
         }
         self.complete = keep;
     }
+}
+
+/// A look-up for the browser's button panel (App::quick_video).
+type QuickSlot =
+    std::sync::Arc<std::sync::Mutex<Option<Result<mynox_tools::resolve::Looked, String>>>>;
+
+/// A video the browser's button panel asked for in a format, being looked up.
+struct QuickVideo {
+    slot: QuickSlot,
+    /// The address looked up.
+    page: String,
+    /// One of `mynox_ipc::VIDEO_FORMATS`.
+    format: String,
+    /// What the browser sent with it (its cookies, Referer, title).
+    cmd: ipc::Command,
 }
 
 impl eframe::App for App {

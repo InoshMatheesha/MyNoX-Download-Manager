@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Σύρετε για να το μετακινήσετε κατά μήκος της άκρης του βίντεο"
   },
+  "video_panel": {
+    "message": "Λήψη ως"
+  },
+  "video_panel_video": {
+    "message": "Βίντεο · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Ήχος"
+  },
+  "video_panel_best": {
+    "message": "Καλύτερη ποιότητα"
+  },
+  "video_panel_original": {
+    "message": "Πρωτότυπο"
+  },
+  "video_panel_original_note": {
+    "message": "όπως είναι στον ιστότοπο"
+  },
+  "video_panel_window": {
+    "message": "Περισσότερες επιλογές…"
+  },
   "menu_selected": {
     "message": "Λήψη επιλεγμένων συνδέσμων με το MyNoX Download Manager"
   },

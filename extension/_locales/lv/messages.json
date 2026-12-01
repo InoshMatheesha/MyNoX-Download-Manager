@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Velciet, lai pārvietotu to gar video malu"
   },
+  "video_panel": {
+    "message": "Lejupielādēt kā"
+  },
+  "video_panel_video": {
+    "message": "Video · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Audio"
+  },
+  "video_panel_best": {
+    "message": "Labākā kvalitāte"
+  },
+  "video_panel_original": {
+    "message": "Oriģināls"
+  },
+  "video_panel_original_note": {
+    "message": "kā vietnē"
+  },
+  "video_panel_window": {
+    "message": "Vairāk opciju…"
+  },
   "menu_selected": {
     "message": "Lejupielādēt atlasītās saites ar MyNoX Download Manager"
   },

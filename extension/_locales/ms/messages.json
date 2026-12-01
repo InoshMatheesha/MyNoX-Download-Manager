@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Seret untuk mengalihkannya di sepanjang tepi video"
   },
+  "video_panel": {
+    "message": "Muat turun sebagai"
+  },
+  "video_panel_video": {
+    "message": "Video · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Audio"
+  },
+  "video_panel_best": {
+    "message": "Kualiti terbaik"
+  },
+  "video_panel_original": {
+    "message": "Asal"
+  },
+  "video_panel_original_note": {
+    "message": "seperti di laman"
+  },
+  "video_panel_window": {
+    "message": "Lebih banyak pilihan…"
+  },
   "menu_selected": {
     "message": "Muat turun pautan terpilih dengan MyNoX Download Manager"
   },

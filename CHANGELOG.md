@@ -5,6 +5,28 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-01
+
+### Added
+
+- **Formats right on the browser's Download video button.** A click opens a frosted-glass panel
+  over the video: **Best quality**, 2160p, 1440p, 1080p, 720p, 480p or 360p as MP4, or MP3 (320
+  or 128 kbps), Opus or the original sound. Pick one and MyNoX looks the video up and downloads it
+  at once, named after the video, into the Video (or Music) folder, without its window; **More
+  options…** opens the Download video window as before. A list, a page without a video, or no
+  yt-dlp opens the window instead. The extension comes with MyNoX 1.0.9: after updating, click
+  **Reload** on the browser's extensions page (or restart the browser) so it takes the new one.
+
+### Fixed
+
+- **A plain video file (a `.mp4` link or player) offered nothing to download** in the Download
+  video window: yt-dlp lists no formats for such a file, only the file itself. It is offered as
+  its one format again (with MP3, Opus and FLAC from its sound when ffmpeg is there).
+- **The button over a video stayed on in fullscreen.** Going fullscreen from the keyboard (F on
+  YouTube) leaves the player focused, and a keyboard-focused player kept the button for good. In
+  fullscreen it now fades once the pointer and the keys rest, as the player's own controls do;
+  in a normal view a keyboard-focused player keeps it, as before (#480).
+
 ## [1.0.8] - 2026-12-01
 
 ### Fixed

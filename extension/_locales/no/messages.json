@@ -38,6 +38,27 @@
   "video_drag": {
     "message": "Dra for å flytte den langs videokanten"
   },
+  "video_panel": {
+    "message": "Last ned som"
+  },
+  "video_panel_video": {
+    "message": "Video · MP4"
+  },
+  "video_panel_audio": {
+    "message": "Lyd"
+  },
+  "video_panel_best": {
+    "message": "Beste kvalitet"
+  },
+  "video_panel_original": {
+    "message": "Original"
+  },
+  "video_panel_original_note": {
+    "message": "slik nettstedet har den"
+  },
+  "video_panel_window": {
+    "message": "Flere alternativer…"
+  },
   "menu_selected": {
     "message": "Last ned valgte koblinger med MyNoX Download Manager"
   },
