@@ -429,6 +429,10 @@ pub struct Item {
     /// #68), in the interface language; memory only.
     #[serde(skip)]
     pub notices: Vec<String>,
+    /// A video the browser's button panel asked for, listed at once while yt-dlp looks its page
+    /// up (App::quick_video): it starts when the look-up answers. Memory only.
+    #[serde(skip)]
+    pub looking: bool,
 }
 
 /// A Link grabber package, as each of its downloads keeps it (#37).
@@ -718,6 +722,7 @@ impl Item {
             login: None,
             context: Default::default(),
             notices: Vec::new(),
+            looking: false,
         }
     }
     /// This row's resume state is at its place. `downloaded` can't say: after a crash the list
@@ -935,6 +940,9 @@ impl Item {
     }
 
     pub fn status_text(&self) -> String {
+        if self.looking {
+            return crate::i18n::t("Looking the page up...").into();
+        }
         if let Some(at) = self.at_service() {
             return at;
         }

@@ -5,6 +5,18 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 
 ## [Unreleased]
 
+## [1.0.10] - 2026-12-18
+
+### Fixed
+
+- **A format picked on the browser's Download video button seemed to do nothing.** MyNoX looked
+  the video up first (5–20 seconds on YouTube) and only then listed it, so the click looked lost.
+  The download is now listed the moment the format is clicked, as "Looking the page up...", and
+  starts by itself as soon as the look-up answers, under the video's own name. A page that can't
+  be downloaded that way still opens the Download video window, and its row goes away. The button
+  itself pulses from the click until MyNoX answers. The extension is 0.1.4: after updating, click
+  **Reload** on the browser's extensions page (or restart the browser).
+
 ## [1.0.9] - 2026-12-01
 
 ### Added

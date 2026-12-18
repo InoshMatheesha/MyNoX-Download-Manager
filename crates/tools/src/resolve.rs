@@ -668,8 +668,47 @@ pub fn preset(v: &Video, key: &str, can_merge: bool) -> Option<Choice> {
     picked.cloned()
 }
 
+/// The button panel's `key` before the page is looked up: yt-dlp's `-f` and the file type, as
+/// a whole playlist's quality asks for them (no video's own formats seen). The row the browser's
+/// button adds at once has these until the look-up answers with [`preset`]'s.
+pub fn preset_unseen(key: &str, can_merge: bool) -> (String, &'static str) {
+    let height = |h: &str| {
+        if can_merge {
+            format!("bv*[height<={h}]+ba/b[height<={h}]")
+        } else {
+            format!("b[height<={h}]")
+        }
+    };
+    match key {
+        "mp3-320" if can_merge => (format!("{MP3}320"), "mp3"),
+        "mp3-128" if can_merge => (format!("{MP3}128"), "mp3"),
+        "opus" if can_merge => (OPUS.into(), "opus"),
+        "mp3-320" | "mp3-128" | "opus" | "audio" => ("ba".into(), "m4a"),
+        h if h.parse::<u32>().is_ok() => (height(h), "mp4"),
+        _ if can_merge => ("bv*+ba/b".into(), "mp4"),
+        _ => ("b".into(), "mp4"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    /// Before the look-up, the panel's choice is a playlist's: at most that high, the sound
+    /// converted only with ffmpeg.
+    #[test]
+    fn the_button_panel_guesses_before_the_look_up() {
+        use super::preset_unseen as p;
+        assert_eq!(
+            p("1080", true),
+            ("bv*[height<=1080]+ba/b[height<=1080]".into(), "mp4")
+        );
+        assert_eq!(p("720", false), ("b[height<=720]".into(), "mp4"));
+        assert_eq!(p("best", true), ("bv*+ba/b".into(), "mp4"));
+        assert_eq!(p("mp3-320", true), ("mp3:320".into(), "mp3"));
+        assert_eq!(p("mp3-320", false), ("ba".into(), "m4a"));
+        assert_eq!(p("opus", true), ("opus:".into(), "opus"));
+        assert_eq!(p("audio", true), ("ba".into(), "m4a"));
+    }
+
     /// A plain file: yt-dlp lists no formats, only the file at the top (format_id "0"). It is
     /// offered as its one format, so the window and the button's panel can download it.
     #[test]

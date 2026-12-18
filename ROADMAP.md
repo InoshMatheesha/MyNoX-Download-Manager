@@ -6,6 +6,11 @@ are in [CHANGELOG.md](CHANGELOG.md). Ideas and bug reports are welcome in
 
 ✅ done · 🔄 being built · 📋 planned
 
+## Version 1.0.10
+
+- ✅ A format picked on the browser's video button is listed at once ("Looking the page up..."),
+  then starts by itself; the button pulses until MyNoX answers
+
 ## Version 1.0.9
 
 - ✅ Formats (MP4 qualities, MP3, Opus, the original sound) in a glass panel on the browser's

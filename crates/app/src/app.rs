@@ -3505,8 +3505,11 @@ impl App {
         }
     }
 
-    /// The browser's button panel picked `format` for `page`: yt-dlp looks it up on its own
-    /// thread, as the Download video window would, and [`App::finish_quick_videos`] adds it.
+    /// The browser's button panel picked `format` for `page`: listed at once (named after the
+    /// page's title in the browser, "Looking the page up..."), while yt-dlp looks the page up on
+    /// its own thread, as the Download video window would; [`App::finish_quick_videos`] then
+    /// gives the row the video's own name, format and size and starts it. Nothing showed for
+    /// the 5-20 s a YouTube look-up takes before, and the click looked lost.
     fn quick_video(
         &mut self,
         exe: PathBuf,
@@ -3515,8 +3518,13 @@ impl App {
         cmd: ipc::Command,
         ctx: &egui::Context,
     ) {
+        let Ok(address) = url::Url::parse(&page) else {
+            self.show_for_dialog(ctx);
+            self.video_dlg = Some(self.video_dialog(Some((&page, cmd))));
+            return;
+        };
         let slot: QuickSlot = std::sync::Arc::new(std::sync::Mutex::new(None));
-        let (out, at, browser, ctx) = (
+        let (out, at, browser, repaint) = (
             slot.clone(),
             page.clone(),
             crate::videodlg::from_browser(&cmd),
@@ -3525,9 +3533,36 @@ impl App {
         std::thread::spawn(move || {
             let res = mynox_tools::resolve::look_up(&exe, &at, &browser).map_err(|e| e.to_string());
             *out.lock().unwrap_or_else(|e| e.into_inner()) = Some(res);
-            ctx.request_repaint();
+            repaint.request_repaint();
         });
+        // The row, until the look-up answers: the format as a playlist asks for it (a Start by
+        // hand meanwhile downloads in it), the browser's title.
+        let (selector, ext) = mynox_tools::resolve::preset_unseen(&format, can_merge());
+        let category = video_category(mynox_tools::resolve::sound_only(&selector, ext));
+        let title = cmd
+            .video_title
+            .as_deref()
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .unwrap_or("video");
+        let dir = self.settings.category_dir(category, &self.downloads);
+        let id = self.place_video(crate::videodlg::VideoAdd {
+            page: address,
+            selector,
+            dest: dir.join(format!("{}.{ext}", mynox_engine::naming::sanitize(title))),
+            category,
+            size: None,
+            start_now: false,
+            context: cmd.clone(),
+            subs: Default::default(),
+            remember: None,
+            looked: None,
+        });
+        if let Some(item) = self.item(id) {
+            item.looking = true;
+        }
         self.quick_videos.push(QuickVideo {
+            id,
             slot,
             page,
             format,
@@ -3535,10 +3570,11 @@ impl App {
         });
     }
 
-    /// Looked-up videos from the button's panel: each added in its format and started (from
+    /// Looked-up videos from the button's panel: each row given its format and started (from
     /// that look-up, VideoJob's `page`), named by its title, in the Video category's folder or
-    /// Music's for a sound. A list, a failure, or no such format: the Download video window for
-    /// the page instead, which says what is there.
+    /// Music's for a sound. A list, a failure, or no such format: the row goes and the Download
+    /// video window opens for the page instead, which says what is there. A row deleted or
+    /// started by hand meanwhile is left as it is.
     fn finish_quick_videos(&mut self, ctx: &egui::Context) {
         let mut waiting = Vec::new();
         for q in std::mem::take(&mut self.quick_videos) {
@@ -3547,17 +3583,21 @@ impl App {
                 waiting.push(q);
                 continue;
             };
-            let merge = mynox_tools::tools_dir()
-                .as_deref()
-                .and_then(mynox_tools::ffmpeg::installed)
-                .is_some();
+            let Some(item) = self.item(q.id) else {
+                continue;
+            };
+            item.looking = false;
+            if item.live.is_some() || item.status != Status::Queued {
+                continue;
+            }
             let picked = match res {
                 Ok(mynox_tools::resolve::Looked::Video(v)) => {
-                    mynox_tools::resolve::preset(&v, &q.format, merge).map(|c| (v, c))
+                    mynox_tools::resolve::preset(&v, &q.format, can_merge()).map(|c| (v, c))
                 }
                 _ => None,
             };
-            let (Some((mut v, choice)), Ok(page)) = (picked, url::Url::parse(&q.page)) else {
+            let Some((mut v, choice)) = picked else {
+                self.delete(q.id);
                 self.show_for_dialog(ctx);
                 self.video_dlg = Some(self.video_dialog(Some((&q.page, q.cmd))));
                 continue;
@@ -3569,30 +3609,32 @@ impl App {
             {
                 v.title = title.to_owned();
             }
-            let sound = mynox_tools::resolve::is_audio(&choice) && !Category::Music.deleted();
-            let category = if sound {
-                Category::Music
-            } else {
-                Category::Video
-            };
+            let category = video_category(mynox_tools::resolve::is_audio(&choice));
             let dir = self.settings.category_dir(category, &self.downloads);
             let name = format!(
                 "{}.{}",
                 mynox_engine::naming::sanitize(&v.title),
                 choice.ext
             );
-            self.add_video(crate::videodlg::VideoAdd {
-                page,
-                selector: choice.selector,
-                dest: dir.join(name),
-                category,
-                size: choice.size,
-                start_now: true,
-                context: q.cmd,
-                subs: Default::default(),
-                remember: None,
-                looked: v.page.take(),
-            });
+            let dest = self.video_destination(Some(q.id), &dir, &name);
+            if let Some(page) = v.page.take() {
+                self.looked.retain(|_, p| p.fresh());
+                self.looked.insert(q.id, page);
+            }
+            if let Some(item) = self.item(q.id) {
+                item.file_name = dest
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                item.dest = dest;
+                item.category = category;
+                item.size = choice.size;
+                if let Some(spec) = item.video.as_mut() {
+                    spec.selector = choice.selector;
+                }
+            }
+            self.dirty = true;
+            self.start(q.id, true);
         }
         self.quick_videos.extend(waiting);
     }
@@ -3618,6 +3660,18 @@ impl App {
 
     /// Download video from a page → Download Now / Later.
     fn add_video(&mut self, add: crate::videodlg::VideoAdd) {
+        let start_now = add.start_now;
+        let id = self.place_video(add);
+        if start_now {
+            self.start(id, true);
+        } else {
+            self.queue_later(vec![id], self.settings.queue_panel_later);
+        }
+    }
+
+    /// A video download in the list, not started: its name made free in its folder (yt-dlp
+    /// takes any `<stem>.*` there as its own), selected.
+    fn place_video(&mut self, add: crate::videodlg::VideoAdd) -> u64 {
         let folder = add
             .dest
             .parent()
@@ -3628,17 +3682,7 @@ impl App {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| "video".into());
-        // yt-dlp takes any `<stem>.*` there as its own: a stem no file and no other download
-        // in the folder has, whatever the extension (#32).
-        let items = &self.items;
-        let dest = mynox_engine::naming::stem_destination(&folder, &name, |stem| {
-            items.iter().any(|i| {
-                i.dest.parent() == Some(folder.as_path())
-                    && i.dest
-                        .file_stem()
-                        .is_some_and(|s| s.to_string_lossy().to_lowercase() == stem.to_lowercase())
-            })
-        });
+        let dest = self.video_destination(None, &folder, &name);
         let id = self.push_item(
             add.page,
             dest,
@@ -3665,12 +3709,23 @@ impl App {
             self.settings.video_subs = subs;
         }
         self.selection.set(id);
-        if add.start_now {
-            self.start(id, true);
-        } else {
-            self.queue_later(vec![id], self.settings.queue_panel_later);
-        }
         self.dirty = true;
+        id
+    }
+
+    /// A free name in `folder` for a video (`name` the one wanted; `own`, the download being
+    /// renamed, doesn't count): a stem no file and no other download there has, whatever the
+    /// extension, as yt-dlp takes any `<stem>.*` there as its own (#32).
+    fn video_destination(&self, own: Option<u64>, folder: &std::path::Path, name: &str) -> PathBuf {
+        mynox_engine::naming::stem_destination(folder, name, |stem| {
+            self.items.iter().any(|i| {
+                Some(i.id) != own
+                    && i.dest.parent() == Some(folder)
+                    && i.dest
+                        .file_stem()
+                        .is_some_and(|s| s.to_string_lossy().to_lowercase() == stem.to_lowercase())
+            })
+        })
     }
 
     /// A playlist's videos (#69), one download each, into its folder: names picked with the
@@ -9097,12 +9152,32 @@ impl App {
     }
 }
 
+/// ffmpeg is there: yt-dlp can merge a video with its sound and convert sound (MP3, Opus).
+fn can_merge() -> bool {
+    mynox_tools::tools_dir()
+        .as_deref()
+        .and_then(mynox_tools::ffmpeg::installed)
+        .is_some()
+}
+
+/// The category a video download is listed under: Music for a sound (#611; Video when the user
+/// deleted Music).
+fn video_category(sound: bool) -> Category {
+    if sound && !Category::Music.deleted() {
+        Category::Music
+    } else {
+        Category::Video
+    }
+}
+
 /// A look-up for the browser's button panel (App::quick_video).
 type QuickSlot =
     std::sync::Arc<std::sync::Mutex<Option<Result<mynox_tools::resolve::Looked, String>>>>;
 
 /// A video the browser's button panel asked for in a format, being looked up.
 struct QuickVideo {
+    /// Its row, listed while it is looked up (`Item::looking`).
+    id: u64,
     slot: QuickSlot,
     /// The address looked up.
     page: String,

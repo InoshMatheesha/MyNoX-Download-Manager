@@ -238,6 +238,11 @@
 .pill.dragging .go { cursor: grabbing; }
 .pill.ok { background: linear-gradient(#f2fff6, #d4f3df); border-color: #2f9a5b; color: #135c33; }
 .pill.err { background: linear-gradient(#fff4f4, #f6d6d6); border-color: #c24848; color: #7d1f1f; }
+/* Sent, waiting for the app: the logo breathes and the button takes no other click. */
+.pill.busy { cursor: progress; }
+.pill.busy button { pointer-events: none; }
+.pill.busy .go img { animation: mynox-busy .9s ease-in-out infinite alternate; }
+@keyframes mynox-busy { from { opacity: 1; transform: scale(1); } to { opacity: .45; transform: scale(.86); } }
 button {
   /* all: unset resets box-sizing too, past the rule above: without it a menu item's 100 % width
      plus its padding ran past the menu's edge (#81). */
@@ -308,7 +313,10 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .panel { background-color: rgba(22, 26, 36, .95); }
 }
-@media (prefers-reduced-motion: reduce) { .pill, .panel { transition: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pill, .panel { transition: none; transform: none; }
+  .pill.busy .go img { animation: none; opacity: .6; }
+}
 `;
   // A constructed sheet: a page whose Content-Security-Policy refuses inline styles can't strip
   // it (Firefox applies the page's policy to what a content script adds).
@@ -657,7 +665,7 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
     const r = video.getBoundingClientRect();
     const over =
       pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top && pointer.y <= r.bottom;
-    if (!onButton && !opened() && !dragging && !keyboardOn() && (!over || Date.now() - lastMove > IDLE_MS)) {
+    if (!busy && !onButton && !opened() && !dragging && !keyboardOn() && (!over || Date.now() - lastMove > IDLE_MS)) {
       return hide();
     }
     position();
@@ -717,6 +725,9 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
   async function download(format) {
     if (busy || !video) return;
     busy = true;
+    // Working, at once: the app may take a moment to answer (it starts first when it was not
+    // running), and a click that showed nothing looked lost.
+    pill.classList.add("busy");
     try {
       closeMenu();
       closePanel();
@@ -733,6 +744,7 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
       flash(r.ok ? "ok" : "err", t(r.ok ? "video_sent" : r.why === "options" ? "video_off" : r.why === "unnamed" ? "video_unnamed" : "video_failed"));
     } finally {
       busy = false;
+      pill.classList.remove("busy");
     }
   }
 

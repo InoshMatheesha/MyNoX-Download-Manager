@@ -1147,6 +1147,8 @@ fn status_page(ui: &Ui, o: Pos2, item: &Item, snap: Option<&Snapshot>, frac: Opt
 /// The download's state in words: connecting, receiving, complete, paused, waiting, an error.
 fn status_text(item: &Item, snap: Option<&Snapshot>) -> String {
     match item.status {
+        // A video from the browser's button panel, listed while its page is looked up.
+        _ if item.looking => crate::i18n::t("Looking the page up...").to_owned(),
         // A torrent reading and checking its files says so, not "Receiving data" (#39).
         _ if let Some(checking) = item.torrent_checking() => checking,
         // A torrent its debrid service is downloading (#44).
