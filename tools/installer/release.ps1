@@ -13,8 +13,10 @@ $tag = "v$version"
 
 # The build: installer, zips and the extension packages.
 if (-not $NoBuild) {
-  & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "build.ps1")
-  if ($LASTEXITCODE) { throw "build.ps1 failed" }
+  # powershell.exe by its full path: a `powershell` without an extension in System32 was taken
+  # for it on one PC, which built nothing and set no exit code.
+  & (Join-Path $PSHOME "powershell.exe") -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "build.ps1")
+  if ($LASTEXITCODE -ne 0) { throw "build.ps1 failed" }
 }
 # This version's setup and portable .exe only, then one SHA256SUMS.txt for both.
 $files = Get-ChildItem $dist -File | Where-Object { $_.Name -like "MyNoX-$version-*.exe" } | Sort-Object Name
@@ -35,8 +37,27 @@ $env:GNUPGHOME = $home_
 & $gpg --batch --yes --pinentry-mode loopback --passphrase "" --detach-sign --digest-algo SHA256 --local-user $fpr `
   --output (Join-Path $dist "SHA256SUMS.txt.sig") (Join-Path $dist "SHA256SUMS.txt")
 if ($LASTEXITCODE) { throw "signing failed" }
-& $gpg --batch --verify (Join-Path $dist "SHA256SUMS.txt.sig") (Join-Path $dist "SHA256SUMS.txt")
-if ($LASTEXITCODE) { throw "the signature doesn't verify" }
+# Checked against the key the app trusts, alone in a keyring of its own: a key that signs well but
+# isn't that one (another .private copy's) published 1.0.10 with a signature no MyNoX accepts, so
+# Update now failed and offered the release's page instead.
+$check = Join-Path ([IO.Path]::GetTempPath()) ("mynox-verify-" + [guid]::NewGuid())
+New-Item -ItemType Directory $check | Out-Null
+try {
+  $checkHome = $check
+  if ($gpg -like "*\usr\bin\gpg.exe") { $checkHome = "/" + $check.Substring(0, 1).ToLower() + ($check.Substring(2) -replace '\\', '/') }
+  $env:GNUPGHOME = $checkHome
+  $ErrorActionPreference = "Continue"
+  & $gpg --batch --quiet --import (Join-Path $root "crates\tools\keys\mynox-release.asc") 2>$null
+  & $gpg --batch --verify (Join-Path $dist "SHA256SUMS.txt.sig") (Join-Path $dist "SHA256SUMS.txt") 2>$null
+  $verified = -not $LASTEXITCODE
+  $ErrorActionPreference = "Stop"
+  if (-not $verified) {
+    throw "SHA256SUMS.txt isn't signed with the app's release key (crates\tools\keys\mynox-release.asc): .private\gnupg holds another key"
+  }
+} finally {
+  $env:GNUPGHOME = $null
+  Remove-Item $check -Recurse -Force -ErrorAction SilentlyContinue
+}
 
 # Notes: this version's section of CHANGELOG.md.
 $log = Get-Content (Join-Path $root "CHANGELOG.md") -Raw

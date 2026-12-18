@@ -5,6 +5,14 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 
 ## [Unreleased]
 
+### Fixed
+
+- **Releases from a PC (`tools/installer/release.ps1`) are checked against the app's own release
+  key.** 1.0.10 was first published with `SHA256SUMS.txt` signed by another key, so **Update now**
+  refused it and offered the release's page on GitHub instead; it was republished by the Release
+  workflow with the right signature. The script now stops before publishing when the signature
+  isn't the one MyNoX checks, and runs the build with `powershell.exe` by its full path.
+
 ## [1.0.10] - 2026-12-18
 
 ### Fixed
