@@ -1251,6 +1251,13 @@ pub fn browser_label(name: &str) -> &'static str {
     }
 }
 
+/// [`lookup_error`] for a page the browser asked for (`c`), outside this window.
+pub fn lookup_failure(e: &str, c: &mynox_ipc::Command) -> String {
+    let sent = c.cookies.is_some() || !c.cookie_jar.is_empty();
+    let store = mynox_tools::proc::browser_cookies().filter(|_| !sent);
+    lookup_error(e, sent, store.as_ref())
+}
+
 /// yt-dlp's reason in plain words where it is one users meet often; otherwise its own text.
 /// `sent`: the browser's extension passed the page's cookies; `store`: else, the browser whose
 /// cookies yt-dlp read (Options → Sites Logins → Cookies for video sites, #229).

@@ -126,11 +126,11 @@ To back up your list, quit MyNoX (**Tasks → Exit**) and copy `downloads.json`.
 
 **Help → Check for updates...** tells you whether a newer version is out, and what is new in it. **Check for updates at every start** in that window lets MyNoX look by itself: a few seconds after it starts, and once a day while it stays open. When there's a new version, its window opens in front.
 
-When there is one, **Update now** downloads it, checks it, puts it in place and restarts MyNoX; your list, settings and downloads stay as they are:
+When there is one, **Update now** downloads it, checks it, puts it in place and restarts MyNoX; your list, settings and downloads stay as they are. The window shows each step on a line: **Download**, **Verify**, **Install**, **Restart MyNoX**. On Windows a small window shows how far the setup is while MyNoX is closed; then the new version opens and says what is new in it. What it does with your copy:
 
 | You installed | What Update now does |
 |---|---|
-| Windows, the setup | Runs the new setup without its windows. An installation for all users asks for the administrator's permission. |
+| Windows, the setup | Runs the new setup without its wizard. An installation for all users asks for the administrator's permission. |
 | Windows, the portable or plain zip | Replaces the programs in their folder (a portable copy's `data` folder is kept). |
 | Mac | Replaces the app in Applications. |
 | Linux, the AppImage or the .tar.gz | Replaces the AppImage, or the programs in their folder. |

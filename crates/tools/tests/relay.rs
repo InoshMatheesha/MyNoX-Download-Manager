@@ -322,6 +322,7 @@ fn real_helpers_go_through_the_relay() {
             &[],
             &ours(what, &[]),
             &info,
+            &lab.url("/page"),
         );
         finish(what, cmd)
     };

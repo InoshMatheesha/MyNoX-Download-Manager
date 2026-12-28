@@ -9,7 +9,7 @@
 ; Windows Credential Manager (mynox --forget-sign-ins).
 
 #ifndef AppVersion
-  #define AppVersion "1.0.10"
+  #define AppVersion "1.0.11"
 #endif
 #define AppName "MyNoX Download Manager"
 #define AppExe "mynox.exe"
@@ -82,6 +82,9 @@ Name: "torrents"; Description: "{cm:TaskTorrents}"
 Name: "startup"; Description: "{cm:TaskStartup}"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:TaskGroupOther}"; Flags: unchecked
 
+; The small window Update now shows while MyNoX is closed ([Code] too: Relaunch, UpdatingWait).
+#include "updating.iss"
+
 [Files]
 Source: "{#Bin}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion {#SignFlag}
 Source: "{#Bin}\{#HostExe}"; DestDir: "{app}"; Flags: ignoreversion {#SignFlag}
@@ -136,12 +139,6 @@ Type: files; Name: "{app}\com.mynox.host*.json"
 const
   RunningMutex = 'MyNoX.Running';
 
-{ /relaunch=1 on the command line (MyNoX's Update now): start MyNoX again after installing. }
-function Relaunch: Boolean;
-begin
-  Result := ExpandConstant('{param:relaunch|0}') = '1';
-end;
-
 { Ask a running MyNoX to save and quit, and wait up to 15 s for it. }
 procedure ExitRunningApp(Exe: String);
 var
@@ -151,10 +148,10 @@ begin
   begin
     Exec(Exe, '/exit', '', SW_HIDE, ewWaitUntilTerminated, Code);
     Waited := 0;
-    while CheckForMutexes(RunningMutex) and (Waited < 15000) do
+    while StillRuns(Exe) and (Waited < 15000) do
     begin
-      Sleep(250);
-      Waited := Waited + 250;
+      UpdatingWait(30);
+      Waited := Waited + 30;
     end;
   end;
 end;

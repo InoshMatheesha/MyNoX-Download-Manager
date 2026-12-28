@@ -2669,6 +2669,18 @@ pub fn wheel_lines() -> Option<f32> {
     }
 }
 
+/// Whether Windows shows animations (Settings → Accessibility → Visual effects).
+pub fn animations_on() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW,
+    };
+    let mut on: i32 = 1;
+    // SAFETY: a plain query into a BOOL it writes.
+    let ok =
+        unsafe { SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut on).cast(), 0) };
+    ok == 0 || on != 0
+}
+
 /// Seconds since the last keyboard or mouse input anywhere ("limit while I'm using the
 /// computer").
 pub fn idle_seconds() -> u64 {

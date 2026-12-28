@@ -562,6 +562,11 @@
             "null"
           ]
         },
+        "video_look": {
+          "default": false,
+          "description": "That panel opened over `video_page`: look the page up now, and answer which formats it has\n([`api::VideoAnswer`]). Opens nothing and adds nothing; a format picked next is downloaded\nfrom this look-up.",
+          "type": "boolean"
+        },
         "video_page": {
           "default": null,
           "description": "From the browser's download button over a video: open the Download video window for this\npage (its address; an embedded player's own).",
@@ -599,6 +604,34 @@
       "required": [
         "id",
         "why"
+      ],
+      "type": "object"
+    },
+    "VideoAnswer": {
+      "description": "`{\"video_page\": …, \"video_look\": true}` (the browser's button panel): what the page's video can\nbe downloaded in.",
+      "properties": {
+        "heights": {
+          "description": "The qualities the video has, best first (of [`crate::VIDEO_FORMATS`]); none for a plain\nfile, whose picture size isn't known.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "known": {
+          "description": "The page was looked up and holds one video. False: it couldn't be, or it is a list.",
+          "type": "boolean"
+        },
+        "sound": {
+          "description": "It has a sound to save.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "known",
+        "heights",
+        "sound"
       ],
       "type": "object"
     }

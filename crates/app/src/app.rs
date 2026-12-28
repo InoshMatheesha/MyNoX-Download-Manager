@@ -487,7 +487,7 @@ pub struct App {
     kept_answers: std::collections::HashMap<u64, mynox_engine::KeptAnswer>,
     /// Help menu windows.
     about: Option<crate::help::About>,
-    updates: Option<crate::help::Updates>,
+    updates: Option<crate::updatewin::Updates>,
     shortcuts: Option<crate::help::Shortcuts>,
     tell_friend: Option<crate::help::TellFriend>,
     /// The language picker (first start, View → Language...).
@@ -503,6 +503,8 @@ pub struct App {
     /// Videos the browser's button asked for in a format (its panel), being looked up: added and
     /// started when the look-up comes back ([`App::finish_quick_videos`]).
     quick_videos: Vec<QuickVideo>,
+    /// Pages being looked up, or just looked up, for that button's panel ([`App::look_ahead`]).
+    looks: Vec<LookAhead>,
     /// The browser extension's offer (extension.rs), and whether this run has weighed it.
     extension: Option<crate::extension::Extension>,
     extension_weighed: bool,
@@ -992,6 +994,8 @@ impl App {
         loaded: store::Loaded,
         start: crate::Start,
     ) -> Self {
+        // Started by an update: its window, in front, says what is new.
+        let updates = crate::update::take_news().map(crate::updatewin::Updates::updated);
         // The look (#45): the chosen theme before anything is drawn.
         crate::theme::select(&crate::theme::startup_id(&loaded.settings.theme), ctx);
         crate::theme::apply(ctx);
@@ -1119,7 +1123,8 @@ impl App {
             list_view: view,
             add_url: None,
             about: None,
-            updates: None,
+            raise_updates: updates.is_some(),
+            updates,
             shortcuts: None,
             tell_friend: None,
             lang_picker: ask_language.then(|| crate::langpick::Picker::new(true, None)),
@@ -1127,10 +1132,10 @@ impl App {
             shown_existing: None,
             looked: Default::default(),
             quick_videos: Vec::new(),
+            looks: Vec::new(),
             extension: None,
             extension_weighed: false,
             auto_update: None,
-            raise_updates: false,
             raise_options: false,
             started: Instant::now(),
             update_checked_this_run: None,
@@ -2765,6 +2770,7 @@ impl App {
     /// The user's Stop (or Pause): it stays stopped, even in a queue that is running (#341).
     fn stop_by_hand(&mut self, id: u64) {
         self.stop(id);
+        self.stop_looking(id);
         self.stopped_by_hand.insert(id);
     }
 
@@ -3523,18 +3529,8 @@ impl App {
             self.video_dlg = Some(self.video_dialog(Some((&page, cmd))));
             return;
         };
-        let slot: QuickSlot = std::sync::Arc::new(std::sync::Mutex::new(None));
-        let (out, at, browser, repaint) = (
-            slot.clone(),
-            page.clone(),
-            crate::videodlg::from_browser(&cmd),
-            ctx.clone(),
-        );
-        std::thread::spawn(move || {
-            let res = mynox_tools::resolve::look_up(&exe, &at, &browser).map_err(|e| e.to_string());
-            *out.lock().unwrap_or_else(|e| e.into_inner()) = Some(res);
-            repaint.request_repaint();
-        });
+        // The panel's own look-up, under way since it opened, else one now.
+        let slot = self.look_ahead(exe, &page, &cmd, ctx).slot.clone();
         // The row, until the look-up answers: the format as a playlist asks for it (a Start by
         // hand meanwhile downloads in it), the browser's title.
         let (selector, ext) = mynox_tools::resolve::preset_unseen(&format, can_merge());
@@ -3568,21 +3564,128 @@ impl App {
             format,
             cmd,
         });
+        // Its download window at once, saying what it waits for.
+        self.show_progress(id);
+    }
+
+    /// A download's progress window, opened unless it is there.
+    fn show_progress(&mut self, id: u64) {
+        if !self.progress.iter().any(|p| p.id == id) {
+            self.progress.push(Progress::new(
+                id,
+                self.settings.show_complete,
+                self.settings.progress_details,
+            ));
+        }
+    }
+
+    /// The look-up of `page` for the button's panel: the one under way or just done, else one
+    /// started now on its own thread. It starts as the panel opens ([`App::answer_look`]), so a
+    /// format picked a few seconds later downloads at once ([`App::quick_video`]).
+    fn look_ahead(
+        &mut self,
+        exe: PathBuf,
+        page: &str,
+        cmd: &ipc::Command,
+        ctx: &egui::Context,
+    ) -> &mut LookAhead {
+        self.looks.retain(LookAhead::useful);
+        // A private window's look-up has that window's cookies: never another window's.
+        let there = self
+            .looks
+            .iter()
+            .position(|l| l.page == page && l.private == cmd.private);
+        let at = there.unwrap_or_else(|| {
+            let slot: QuickSlot = std::sync::Arc::new(std::sync::Mutex::new(None));
+            let (out, at, browser, repaint) = (
+                slot.clone(),
+                page.to_owned(),
+                crate::videodlg::from_browser(cmd),
+                ctx.clone(),
+            );
+            std::thread::spawn(move || {
+                let res =
+                    mynox_tools::resolve::look_up(&exe, &at, &browser).map_err(|e| e.to_string());
+                *out.lock().unwrap_or_else(|e| e.into_inner()) = Some(res);
+                repaint.request_repaint();
+            });
+            self.looks.push(LookAhead {
+                page: page.to_owned(),
+                private: cmd.private,
+                slot,
+                started: Instant::now(),
+                asking: Vec::new(),
+            });
+            self.looks.len() - 1
+        });
+        &mut self.looks[at]
+    }
+
+    /// The button's panel opened over a video (`Command::video_look`): `reply` gets the formats
+    /// it has once the page is looked up ([`App::finish_looks`]).
+    fn answer_look(
+        &mut self,
+        cmd: ipc::Command,
+        reply: std::sync::mpsc::SyncSender<String>,
+        ctx: &egui::Context,
+    ) {
+        let tool = mynox_tools::tools_dir()
+            .as_deref()
+            .and_then(mynox_tools::installed);
+        // Each one waiting holds a connection of the command channel, which has only a few: the
+        // panel does without rather than keep a download from getting through.
+        let waiting: usize = self.looks.iter().map(|l| l.asking.len()).sum();
+        match (cmd.video_page.clone(), tool) {
+            (Some(page), Some(tool)) if waiting < LOOKS_WAITING => {
+                self.look_ahead(tool.exe, &page, &cmd, ctx)
+                    .asking
+                    .push(reply);
+            }
+            _ => {
+                let _ = reply.send(ipc::api::line(&ipc::api::VideoAnswer::default()));
+            }
+        }
+    }
+
+    /// Panels waiting for a look-up that has ended: answered.
+    fn finish_looks(&mut self) {
+        for l in self.looks.iter_mut().filter(|l| !l.asking.is_empty()) {
+            let done = l.slot.lock().unwrap_or_else(|e| e.into_inner());
+            let answer = match done.as_ref() {
+                None => continue,
+                Some(Ok(mynox_tools::resolve::Looked::Video(v))) => {
+                    let (heights, sound) = mynox_tools::resolve::offered(v, can_merge());
+                    ipc::api::VideoAnswer {
+                        known: true,
+                        heights,
+                        sound,
+                    }
+                }
+                Some(_) => ipc::api::VideoAnswer::default(),
+            };
+            let answer = ipc::api::line(&answer);
+            for reply in l.asking.drain(..) {
+                let _ = reply.send(answer.clone());
+            }
+        }
     }
 
     /// Looked-up videos from the button's panel: each row given its format and started (from
     /// that look-up, VideoJob's `page`), named by its title, in the Video category's folder or
-    /// Music's for a sound. A list, a failure, or no such format: the row goes and the Download
-    /// video window opens for the page instead, which says what is there. A row deleted or
-    /// started by hand meanwhile is left as it is.
+    /// Music's for a sound. A failure is the row's error, with Resume to try again: the Download
+    /// video window would only look the page up a second time. A list, or no such format: the row
+    /// goes and that window opens for the page instead, to choose there. A row deleted, cancelled
+    /// or started by hand meanwhile is left as it is.
     fn finish_quick_videos(&mut self, ctx: &egui::Context) {
         let mut waiting = Vec::new();
         for q in std::mem::take(&mut self.quick_videos) {
-            let done = q.slot.lock().unwrap_or_else(|e| e.into_inner()).take();
+            let done = q.slot.lock().unwrap_or_else(|e| e.into_inner()).clone();
             let Some(res) = done else {
                 waiting.push(q);
                 continue;
             };
+            // Its windows (the progress, the Download video window) are the UI's to make.
+            ctx.request_ui_pass(egui::ViewportId::ROOT);
             let Some(item) = self.item(q.id) else {
                 continue;
             };
@@ -3591,6 +3694,12 @@ impl App {
                 continue;
             }
             let picked = match res {
+                Err(e) => {
+                    item.status = Status::Error;
+                    item.error = Some(crate::videodlg::lookup_failure(&e, &q.cmd));
+                    self.dirty = true;
+                    continue;
+                }
                 Ok(mynox_tools::resolve::Looked::Video(v)) => {
                     mynox_tools::resolve::preset(&v, &q.format, can_merge()).map(|c| (v, c))
                 }
@@ -3637,6 +3746,17 @@ impl App {
             self.start(q.id, true);
         }
         self.quick_videos.extend(waiting);
+    }
+
+    /// A download cancelled while its page is looked up ([`App::quick_video`]): stopped, so the
+    /// look-up's answer doesn't start it.
+    fn stop_looking(&mut self, id: u64) {
+        if let Some(item) = self.item(id).filter(|i| i.looking) {
+            item.looking = false;
+            item.status = Status::Stopped;
+            self.quick_videos.retain(|q| q.id != id);
+            self.dirty = true;
+        }
     }
 
     /// Download video from a page, opened for a page (looked up at once) or from the menu: Save
@@ -5616,7 +5736,7 @@ impl App {
             Cmd::ReportProblem => crate::help::report_problem(),
             Cmd::CheckUpdates => {
                 if self.updates.is_none() {
-                    self.updates = Some(crate::help::Updates::check(&self.rt, ctx));
+                    self.updates = Some(crate::updatewin::Updates::check(&self.rt, ctx));
                 }
             }
             Cmd::About => self.about = Some(crate::help::About),
@@ -8333,7 +8453,7 @@ impl App {
             self.auto_update = None;
             if let (Ok(crate::help::Found::Newer(rel)), None) = (res, &self.updates) {
                 tracing::info!("update available: {}", rel.version);
-                self.updates = Some(crate::help::Updates::found(rel));
+                self.updates = Some(crate::updatewin::Updates::found(rel));
                 self.raise_updates = true;
             }
         }
@@ -9065,7 +9185,6 @@ impl App {
             self.open_file_info(new, context, ctx);
         }
         self.finish_stopped();
-        self.finish_quick_videos(ctx);
         let mut actions = Vec::new();
         // A progress window can be hidden in the tray only when there is one to bring it back.
         // Off-screen test copies have no tray icon: their windows are drawn as if they had one
@@ -9100,6 +9219,7 @@ impl App {
                 progress::Action::Resume => self.start(id, true),
                 progress::Action::Cancel => {
                     self.stop(id);
+                    self.stop_looking(id);
                     self.progress.retain(|p| p.id != id);
                 }
                 progress::Action::Close => self.progress.retain(|p| p.id != id),
@@ -9174,6 +9294,33 @@ fn video_category(sound: bool) -> Category {
 type QuickSlot =
     std::sync::Arc<std::sync::Mutex<Option<Result<mynox_tools::resolve::Looked, String>>>>;
 
+/// How many of the button's panels may wait for a look-up at once (App::answer_look).
+const LOOKS_WAITING: usize = 3;
+/// How long a finished look-up serves the format picked in the panel after it.
+const LOOK_KEPT: Duration = Duration::from_secs(5 * 60);
+
+/// A page looked up as the browser's button panel opened over its video.
+struct LookAhead {
+    page: String,
+    /// From a private window.
+    private: bool,
+    slot: QuickSlot,
+    started: Instant,
+    /// The panels waiting for what it finds.
+    asking: Vec<std::sync::mpsc::SyncSender<String>>,
+}
+
+impl LookAhead {
+    /// Under way, or it found something a while ago at most (a failure is looked up again).
+    fn useful(&self) -> bool {
+        match self.slot.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            None => true,
+            Some(Ok(_)) => !self.asking.is_empty() || self.started.elapsed() < LOOK_KEPT,
+            Some(Err(_)) => !self.asking.is_empty(),
+        }
+    }
+}
+
 /// A video the browser's button panel asked for in a format, being looked up.
 struct QuickVideo {
     /// Its row, listed while it is looked up (`Item::looking`).
@@ -9215,6 +9362,9 @@ impl App {
         while let Ok(inc) = self.commands.try_recv() {
             handled = true;
             match inc.reply {
+                Some(reply) if inc.cmd.video_look && !inc.cmd.remote => {
+                    self.answer_look(inc.cmd, reply, ctx)
+                }
                 Some(reply) => {
                     let _ = reply.send(self.answer(&inc.cmd));
                 }
@@ -9224,6 +9374,9 @@ impl App {
         if handled {
             ctx.request_ui_pass(egui::ViewportId::ROOT);
         }
+        // The browser's button panel: its look-ups that ended, whatever the window's state.
+        self.finish_looks();
+        self.finish_quick_videos(ctx);
         // The clock: what must go on whatever the main window's state (#174). Minimized, egui
         // runs no `ui`, and the queues, the Scheduler's starts and stops, the download limits,
         // the kill switch, saving the list, the clipboard monitor, the update check, the tray and

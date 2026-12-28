@@ -16,7 +16,7 @@ How MyNoX Download Manager's pieces fit together.
 | `crates/debrid` | `mynox-debrid` | Debrid accounts (#44): the services' official APIs (Real-Debrid, AllDebrid, Premiumize) turn a file host's link into a direct one the engine downloads |
 | `crates/extract` | `mynox-extract` | Archive extraction (#37): zip, tar, gz and xz in process; 7z and RAR through an installed 7-Zip, run as its own program |
 | `crates/geo` | `mynox-geo` | Where a download's server is (#140): an IP-to-country range table built from DB-IP's Lite data (`tools/geo/build.py`), looked up on this computer only, and the countries' flags |
-| `crates/tools` | `mynox-tools` | Video pages through yt-dlp and ffmpeg, image galleries through gallery-dl (run as separate programs); while a network adapter is chosen, their connections go through a proxy of MyNoX's on 127.0.0.1 that binds them to it (`relay.rs`) |
+| `crates/tools` | `mynox-tools` | Video pages through yt-dlp and ffmpeg, image galleries through gallery-dl (run as separate programs); while a network adapter is chosen, their connections go through a proxy of MyNoX's on 127.0.0.1 that binds them to it (`relay.rs`); a site whose IPv6 doesn't answer is found first, and yt-dlp kept on IPv4 for it (`family.rs`) |
 | `crates/crash` | `mynox-crash` | Crash and freeze reports: the monitor process, out-of-process minidumps, symbolicated stacks, the report's text and the release logs ([crash-reports.md](crash-reports.md)) |
 | `crates/torrent` | `mynox-torrent` | BitTorrent and magnet links through librqbit |
 | `crates/labserver` | `mynox-labserver` | An HTTP Range server with a request log and fault injection, and an FTP/FTPS server with its own faults, for tests and benchmarks |
@@ -101,6 +101,14 @@ light and a dark palette, metrics, control styles and an icon style (`palette.rs
   painters in `glass.rs` (backdrop, panels, chips, the segmented switch, the ring) and its two
   bundled faces (`assets/fonts`, families named in `glass.rs`, drawn by egui rather than
   DirectWrite). `Layout::is_own` is true for both.
+- **The update window.** `updatewin.rs` draws Update now in every theme: a `Scene` (checking,
+  newer, working at one of four stops, failed, updated) says what is so, and `Motion` eases what is
+  drawn towards it, a frame at a time, until nothing moves (none of it with Windows' animations
+  off). `update.rs` does the work. On Windows the setup is started while MyNoX is still open; it
+  asks MyNoX to close (`/exit`) once ready, shows its own small window
+  (`tools/installer/updating.iss`, in both setups) while MyNoX is closed, and keeps it until the
+  new version's main window is visible, found by its title (`MAIN_TITLE`). The new copy
+  (`/updated`) reads what is new from `updates/whats-new.json` before `update::tidy` removes it.
 - **Theme files.** `themefile.rs` reads TOML or JSON from the data folder's `themes` (one file,
   or `<id>/theme.toml` with icons beside it). A file names only what it changes; the rest comes
   from the theme it `inherits` (a built-in's id or another file, the classic look by default),

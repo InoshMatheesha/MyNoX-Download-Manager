@@ -5,6 +5,7 @@
 //! atomically, never downgrade, and keep the previous version for rollback.
 
 pub mod chosen;
+mod family;
 pub mod ffmpeg;
 pub mod gallery;
 mod macos;
@@ -197,6 +198,8 @@ pub(crate) async fn fetch_verified(
             use std::sync::atomic::Ordering::Relaxed;
             p.got.store(done, Relaxed);
             p.total.store(total.unwrap_or(0), Relaxed);
+            p.checking
+                .store(total.is_some_and(|t| t > 0 && done >= t), Relaxed);
         }
     })
     .await;

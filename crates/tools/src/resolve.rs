@@ -90,6 +90,7 @@ pub struct Track {
 pub struct Format {
     pub id: String,
     pub ext: String,
+    pub width: Option<u32>,
     pub height: Option<u32>,
     pub fps: Option<f64>,
     pub video: bool,
@@ -163,6 +164,7 @@ fn tracks(raw: Option<std::collections::BTreeMap<String, Vec<RawSub>>>) -> Vec<T
 struct RawFormat {
     format_id: String,
     ext: Option<String>,
+    width: Option<u32>,
     height: Option<u32>,
     fps: Option<f64>,
     vcodec: Option<String>,
@@ -212,6 +214,7 @@ pub fn parse(json: &[u8]) -> Option<Video> {
                 audio: has(&f.acodec),
                 id: f.format_id,
                 ext: f.ext.unwrap_or_default(),
+                width: f.width,
                 height: f.height,
                 fps: f.fps,
                 size: f.filesize.or(f.filesize_approx),
@@ -629,28 +632,74 @@ pub fn choices(v: &Video, can_merge: bool) -> Vec<Choice> {
     out
 }
 
+/// The qualities the browser's button panel names, best first (`mynox_ipc::VIDEO_FORMATS`).
+const QUALITIES: [u32; 9] = [4320, 2160, 1440, 1080, 720, 480, 360, 240, 144];
+
+/// The quality a picture is known by, as video sites name it: 1080 for 1920x1080, and for an
+/// upright 1080x1920 (a Short) and a wide 1920x804 as well, which their height alone would call
+/// 1920 and 804.
+fn quality(width: Option<u32>, height: u32) -> u32 {
+    let lines = width.map_or(height, |w| {
+        w.min(height).max((w.max(height) * 9).div_ceil(16))
+    });
+    let far = |q: u32| (f64::from(q) / f64::from(lines.max(1))).ln().abs();
+    QUALITIES
+        .into_iter()
+        .min_by(|a, b| far(*a).total_cmp(&far(*b)))
+        .unwrap_or(height)
+}
+
+/// The height a choice asks for (`bv*[height=720]+ba/…`); none for a sound or a plain file.
+fn choice_height(c: &Choice) -> Option<u32> {
+    c.selector
+        .split("[height=")
+        .nth(1)?
+        .split(']')
+        .next()?
+        .parse()
+        .ok()
+}
+
+/// Each video choice with its quality ([`quality`]), best first, as [`choices`] lists them.
+fn video_choices<'a>(v: &Video, all: &'a [Choice]) -> Vec<(u32, &'a Choice)> {
+    all.iter()
+        .filter_map(|c| {
+            let h = choice_height(c)?;
+            let width = v
+                .formats
+                .iter()
+                .filter(|f| f.video && f.height == Some(h))
+                .filter_map(|f| f.width)
+                .max();
+            Some((quality(width, h), c))
+        })
+        .collect()
+}
+
+/// What the browser's button panel may offer for a video: the qualities it has, best first
+/// (none for a plain file, whose picture size isn't known), and whether it has a sound to save.
+pub fn offered(v: &Video, can_merge: bool) -> (Vec<u32>, bool) {
+    let all = choices(v, can_merge);
+    let mut heights: Vec<u32> = video_choices(v, &all).into_iter().map(|(q, _)| q).collect();
+    heights.sort_unstable_by(|a, b| b.cmp(a));
+    heights.dedup();
+    (heights, all.iter().any(is_audio))
+}
+
 /// The choice for a format the browser's download button offers in its panel
 /// (`mynox_ipc::VIDEO_FORMATS`), among the video's own ([`choices`]): `best`, the best video;
-/// a height (`720`), the best video at most that high, else the lowest there is; `mp3-320`,
+/// a quality (`720`, [`quality`]), the best video at most that good, else the lowest there is; `mp3-320`,
 /// `mp3-128` and `opus`, that sound (the original one without ffmpeg to convert it); `audio`,
 /// the sound as the site has it. None for another word, or a page with nothing to download.
 pub fn preset(v: &Video, key: &str, can_merge: bool) -> Option<Choice> {
     let all = choices(v, can_merge);
-    let height = |c: &Choice| {
-        c.selector
-            .split("[height=")
-            .nth(1)
-            .and_then(|s| s.split(']').next())
-            .and_then(|n| n.parse::<u32>().ok())
-    };
-    // Best first, as `choices` lists them.
-    let videos: Vec<&Choice> = all.iter().filter(|c| height(c).is_some()).collect();
+    let videos = video_choices(v, &all);
     // A page whose videos have no height (a plain file): its first video, whatever the key.
     let any_video = || all.iter().find(|c| !is_audio(c));
     let original = || all.iter().find(|c| c.selector == "ba");
     let sound = |s: &str| all.iter().find(|c| c.selector == s).or_else(original);
     let picked = match key {
-        "best" => videos.first().copied().or_else(any_video),
+        "best" => videos.first().map(|(_, c)| *c).or_else(any_video),
         "mp3-320" => sound("mp3:320"),
         "mp3-128" => sound("mp3:128"),
         "opus" => sound(OPUS),
@@ -659,9 +708,9 @@ pub fn preset(v: &Video, key: &str, can_merge: bool) -> Option<Choice> {
             let most: u32 = h.parse().ok()?;
             videos
                 .iter()
-                .copied()
-                .find(|c| height(c).is_some_and(|x| x <= most))
-                .or_else(|| videos.last().copied())
+                .find(|(q, _)| *q <= most)
+                .or_else(|| videos.last())
+                .map(|(_, c)| *c)
                 .or_else(any_video)
         }
     };
@@ -692,6 +741,47 @@ pub fn preset_unseen(key: &str, can_merge: bool) -> (String, &'static str) {
 
 #[cfg(test)]
 mod tests {
+    /// The panel offers what the video has, by the names its site gives them: an upright Short's
+    /// 1080x1920 is 1080, not 1920, and a wide film's 1920x804 is 1080 too.
+    #[test]
+    fn the_button_panel_offers_the_videos_own_qualities() {
+        let page = |sizes: &[(u32, u32)]| {
+            let mut formats: Vec<serde_json::Value> = sizes
+                .iter()
+                .map(|(w, h)| {
+                    serde_json::json!({"format_id": format!("v{h}"), "ext": "mp4", "width": w,
+                        "height": h, "vcodec": "avc1", "acodec": "none"})
+                })
+                .collect();
+            formats.push(serde_json::json!({"format_id": "140", "ext": "m4a",
+                "vcodec": "none", "acodec": "mp4a"}));
+            parse(
+                serde_json::json!({"title": "t", "formats": formats})
+                    .to_string()
+                    .as_bytes(),
+            )
+            .unwrap()
+        };
+        let sel = |v: &Video, key: &str| preset(v, key, true).unwrap().selector;
+        // 1440 at most: no 2160 or 4320.
+        let film = page(&[(2560, 1440), (1920, 1080), (1280, 720), (256, 144)]);
+        assert_eq!(offered(&film, true), (vec![1440, 1080, 720, 144], true));
+        // Without ffmpeg only the sound is left (every video there needs merging).
+        assert_eq!(offered(&film, false), (vec![], true));
+        let short = page(&[(1080, 1920), (720, 1280), (480, 854), (360, 640)]);
+        assert_eq!(offered(&short, true).0, [1080, 720, 480, 360]);
+        assert_eq!(sel(&short, "1080"), "bv*[height=1920]+ba/b[height=1920]");
+        assert_eq!(sel(&short, "720"), "bv*[height=1280]+ba/b[height=1280]");
+        assert_eq!(sel(&short, "best"), "bv*[height=1920]+ba/b[height=1920]");
+        let wide = page(&[(3840, 1608), (1920, 804), (1280, 536)]);
+        assert_eq!(offered(&wide, true).0, [2160, 1080, 720]);
+        assert_eq!(sel(&wide, "1080"), "bv*[height=804]+ba/b[height=804]");
+        // 4:3, and a height alone.
+        assert_eq!(quality(Some(1440), 1080), 1080);
+        assert_eq!(quality(Some(640), 480), 480);
+        assert_eq!(quality(None, 720), 720);
+    }
+
     /// Before the look-up, the panel's choice is a playlist's: at most that high, the sound
     /// converted only with ffmpeg.
     #[test]
@@ -751,6 +841,7 @@ mod tests {
         let f = |id: &str, ext: &str, height: Option<u32>, video: bool, audio: bool| Format {
             id: id.into(),
             ext: ext.into(),
+            width: None,
             height,
             fps: None,
             video,
@@ -826,6 +917,7 @@ mod tests {
         let fmt = |id: &str, tbr: f64| Format {
             id: id.into(),
             ext: "mp4".into(),
+            width: None,
             height: None,
             fps: None,
             video: true,

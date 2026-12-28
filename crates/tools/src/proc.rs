@@ -811,6 +811,16 @@ fn js_runtime_args() -> &'static [String] {
     })
 }
 
+/// `--force-ipv4` for a site whose IPv6 addresses don't answer from here (`crate::family`).
+/// Nothing when a proxy or the relay (`route`, or `cmd`'s environment) makes the connections.
+fn address_family(cmd: &Command, route: &[String], url: &str) -> Option<String> {
+    // Unit tests ask no network.
+    if cfg!(test) || !route.is_empty() || cmd.get_envs().any(|(k, _)| k == "HTTPS_PROXY") {
+        return None;
+    }
+    crate::family::ipv4_only(url).then(|| "--force-ipv4".to_owned())
+}
+
 /// `yt-dlp` with arguments in layers: `user` extras, then `ours` (then the chosen browser's
 /// cookies when neither brought any, [`layers`]), then the fixed ones last (so nothing can
 /// switch them off), then `--` and the URL (so a URL starting with `-` is never read as an
@@ -822,7 +832,8 @@ pub fn ytdlp(
     url: &str,
 ) -> Result<Command, ProcError> {
     let mut cmd = ytdlp_command(exe);
-    let route = through_adapter(&mut cmd, Helper::YtDlp, Some(url))?;
+    let mut route = through_adapter(&mut cmd, Helper::YtDlp, Some(url))?;
+    route.extend(address_family(&cmd, &route, url));
     layers(&mut cmd, user, ours)?;
     cmd.args(["--ignore-config", "--no-exec", "--no-update"]);
     cmd.args(js_runtime_args());
@@ -834,15 +845,18 @@ pub fn ytdlp(
 }
 
 /// `yt-dlp` working from a looked-up page (`-J` output, maybe edited) instead of an address:
-/// the same layers, then `--load-info-json` and the file.
+/// the same layers, then `--load-info-json` and the file. `url`: the page's address (its links
+/// may be good only over the kind of address it was looked up with, [`address_family`]).
 pub fn ytdlp_info(
     exe: &Path,
     user: &[String],
     ours: &[String],
     info: &Path,
+    url: &str,
 ) -> Result<Command, ProcError> {
     let mut cmd = ytdlp_command(exe);
-    let route = through_adapter(&mut cmd, Helper::YtDlp, None)?;
+    let mut route = through_adapter(&mut cmd, Helper::YtDlp, None)?;
+    route.extend(address_family(&cmd, &route, url));
     layers(&mut cmd, user, ours)?;
     cmd.args(["--ignore-config", "--no-exec", "--no-update"]);
     cmd.args(js_runtime_args());

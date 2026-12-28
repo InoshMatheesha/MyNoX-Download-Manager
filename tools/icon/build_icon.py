@@ -10,6 +10,7 @@ from PIL import Image, ImageChops, ImageFilter
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "art" / "MyNoX Download Manager.png"
 APP = ROOT / "crates" / "app" / "assets" / "icons" / "app"
+SETUP = Path(__file__).resolve().parents[1] / "installer" / "icons"
 EXT = ROOT / "extension" / "icons"
 VIDEO_JS = ROOT / "extension" / "video.js"
 DOCS = ROOT / "docs" / "images"
@@ -41,6 +42,16 @@ def icon(size: int, mk: Image.Image) -> Image.Image:
     return out
 
 
+def setup_icons(mk: Image.Image) -> None:
+    """The icon in the setup's update window (tools/installer/updating.iss), on its background at
+    100 to 200 %: Inno Setup draws a bitmap without transparency."""
+    SETUP.mkdir(parents=True, exist_ok=True)
+    for s in (48, 60, 72, 96):
+        im = Image.new("RGBA", (s, s), "#1b1e24")  # UpdBack
+        im.alpha_composite(icon(s, mk).convert("RGBA"))
+        im.convert("RGB").save(SETUP / f"updating-{s}.bmp")
+
+
 def main() -> None:
     mk = mark()
     icons = {s: icon(s, mk) for s in SIZES}
@@ -55,6 +66,7 @@ def main() -> None:
     js, n = re.subn(r'const LOGO = "data:image/png;base64,[A-Za-z0-9+/=]+";', f'const LOGO = "{data}";', js)
     assert n == 1, "LOGO not found in extension/video.js"
     VIDEO_JS.write_text(js, encoding="utf-8", newline="")
+    setup_icons(mk)
     icon(320, mk).save(DOCS / "logo.png")
     print("wrote", ", ".join(map(str, SIZES)), "+ mynox.ico + extension icons + video button + docs logo")
 

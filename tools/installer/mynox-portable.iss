@@ -2,7 +2,7 @@
 ; It unpacks MyNoX with a `data` folder into any folder or USB stick: no registry, no uninstaller.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.10"
+  #define AppVersion "1.0.11"
 #endif
 #define AppName "MyNoX Download Manager"
 #define AppExe "mynox.exe"
@@ -55,6 +55,9 @@ lang_en.Launch=Start {#AppName}
 ; The `data` folder switches MyNoX to portable mode (settings and list kept here).
 Name: "{app}\data"
 
+; The small window Update now shows while MyNoX is closed ([Code] too: Relaunch, UpdatingWait).
+#include "updating.iss"
+
 [Files]
 Source: "{#Bin}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion {#SignFlag}
 Source: "{#Bin}\mynox-nmhost.exe"; DestDir: "{app}"; Flags: ignoreversion {#SignFlag}
@@ -75,12 +78,6 @@ Filename: "{app}\{#AppExe}"; Parameters: "/updated"; Flags: nowait; Check: Relau
 const
   RunningMutex = 'MyNoX.Running';
 
-{ /relaunch=1 on the command line (MyNoX's Update now): start MyNoX again after unpacking. }
-function Relaunch: Boolean;
-begin
-  Result := ExpandConstant('{param:relaunch|0}') = '1';
-end;
-
 { Ask a running MyNoX in this folder to save and quit, and wait up to 15 s for it. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
@@ -92,10 +89,10 @@ begin
   begin
     Exec(Exe, '/exit', '', SW_HIDE, ewWaitUntilTerminated, Code);
     Waited := 0;
-    while CheckForMutexes(RunningMutex) and (Waited < 15000) do
+    while StillRuns(Exe) and (Waited < 15000) do
     begin
-      Sleep(250);
-      Waited := Waited + 250;
+      UpdatingWait(30);
+      Waited := Waited + 30;
     end;
   end;
   Result := '';

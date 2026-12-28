@@ -184,7 +184,7 @@
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 	a volume of it is missing	a volume of it is missing
-#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. window title in the Help menu's windows (About, shortcuts, Tell a friend)
 	About MyNoX Download Manager	About MyNoX Download Manager
 #. text in whereis.rs
 #. a download's server's round trip: {ms} a number of milliseconds, {reach} near, medium or far
@@ -201,7 +201,7 @@
 #. text in remote.rs
 #. remote control page (on a phone): button: add the download
 	Add	Add
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Add a download (Add URL)	Add a download (Add URL)
 #. message or event log entry in the main window
 #. title of the file dialog of View → Theme → Add a theme file
@@ -575,7 +575,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's progress window; text in progress_island.rs; text in remote.rs; button in the Scheduler window; button in the Add torrent window; button in the Download video window
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; button in langpick.rs; button in the Options window; button in a download's progress window; text in progress_island.rs; text in remote.rs; button in the Scheduler window; button in the Add torrent window; text in the update window (Help, Check for updates); button in the Download video window
 #. button: stop downloading the update
 	Cancel	Cancel
 #. text in errors.rs
@@ -636,9 +636,9 @@
 #. text in rssdlg.rs
 #. RSS feeds window, at the bottom: "Check feeds every [30] minutes"
 	Check feeds every	Check feeds every
-#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. window title in the update window (Help, Check for updates); text in the update window (Help, Check for updates)
 	Check for updates	Check for updates
-#. checkbox in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. checkbox in the update window (Help, Check for updates)
 #. check box in the update window: look for a new version every time MyNoX starts
 	Check for updates at every start	Check for updates at every start
 #. text in helpers.rs
@@ -652,7 +652,7 @@
 #. message or event log entry in the main window
 #. event log entry: a torrent's files are being read and checked again (Recheck)
 	Checking every piece again	Checking every piece again
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the update window (Help, Check for updates)
 #. the trailing ... means it is still going on: keep it
 	Checking for updates...	Checking for updates...
 #. text in gallerydlg.rs
@@ -714,7 +714,7 @@
 	Client	Client
 #. text in the Options window
 	Clock:	Clock:
-#. text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; button in rssdlg.rs; button in torrentfiles.rs; text in standard windows
+#. text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; button in rssdlg.rs; button in torrentfiles.rs; text in standard windows
 #. both verbs: Verify = check the file now; Close = close the window
 #. tooltip of the × that closes the Categories pane
 #. verb: closes this window
@@ -722,7 +722,7 @@
 #. button that closes the torrent file list window
 #. a window's title-bar button: closes the window
 	Close	Close
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Close a menu or dialog	Close a menu or dialog
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -777,9 +777,9 @@
 #. group box title in the Options window
 #. Options → Sites Logins: group box title: yt-dlp signs in to video sites with a browser's cookies
 	Cookies for video sites	Cookies for video sites
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, shortcuts, Tell a friend)
 	Copied to the clipboard.	Copied to the clipboard.
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. button in the Help menu's windows (About, shortcuts, Tell a friend)
 	Copy	Copy
 #. button in extension.rs
 #. button in the one-click helper: copy the extension's folder to the clipboard again
@@ -877,9 +877,9 @@
 #. asked before deleting a queue; its downloads stay in the list
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 	Delete the queue "{queue}"? Its downloads stay in the list.	Delete the queue "{queue}"? Its downloads stay in the list.
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Delete the selected downloads (asks first)	Delete the selected downloads (asks first)
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Delete the selected downloads and their files (asks first)	Delete the selected downloads and their files (asks first)
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -951,7 +951,8 @@
 #. button in the Options window
 #. button (short): move the account down the list
 	Down	Down
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the update window (Help, Check for updates)
+#. button in the update window: open the page the new version is downloaded from
 	Download	Download
 #. message or event log entry in the main window
 #. {name} = a file name (keep the braces as they are)
@@ -1038,8 +1039,8 @@
 #. Video helpers: MyNoX's own yt-dlp is being downloaded
 #. the trailing ... means it is still going on: keep it
 	Downloading MyNoX's own copy...	Downloading MyNoX's own copy...
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
-#. Check for updates, while Update now downloads; {percent} like "42%"
+#. text in the update window (Help, Check for updates)
+#. Check for updates, while Update now downloads; {percent} like "42%" (left out where the window shows it on its own)
 	Downloading the update... {percent}	Downloading the update... {percent}
 #. text in helpers.rs
 #. {name} = yt-dlp or ffmpeg; {n} of {total} = which helper of how many; {percent} = how far, e.g. 45%
@@ -1099,7 +1100,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	El Salvador	El Salvador
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. button in the Help menu's windows (About, shortcuts, Tell a friend)
 	Email	Email
 #. text in gallerydlg.rs
 #. in Download a gallery, after the "Files at most" box
@@ -1156,7 +1157,7 @@
 #. text in the Options window
 #. Options → Remote → Listen on: the default: each of the computer's private local network addresses (never one the internet reaches)
 	Every local network address	Every local network address
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Everything at its normal size (100%)	Everything at its normal size (100%)
 #. text in the Options window
 #. label before an example date and time written the chosen way
@@ -1271,7 +1272,7 @@
 #. button in the Find window
 #. verb: button that starts the search
 	Find	Find
-#. text in choice.rs; what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in island.rs
+#. text in choice.rs; what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend); text in island.rs
 #. MyNoX Choice header: the search box's placeholder (opens Find)
 	Find a download	Find a download
 #. message or event log entry in the main window; window title in the Find window
@@ -1285,7 +1286,7 @@
 #. text in the Add torrent window
 #. Torrent settings: the DHT, the network peers use to find each other
 	Find peers through the DHT	Find peers through the DHT
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Find the next match	Find the next match
 #. text in the Find window
 	Find:	Find:
@@ -1494,7 +1495,7 @@
 	Hide web pages	Hide web pages
 #. text in the Options window
 	Hold Alt while clicking a link to let the browser download it instead of MyNoX Download Manager.	Hold Alt while clicking a link to let the browser download it instead of MyNoX Download Manager.
-#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. link (opens a web page) in the Help menu's windows (About, shortcuts, Tell a friend)
 	Home page	Home page
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -1518,7 +1519,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Hungary	Hungary
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, shortcuts, Tell a friend)
 	I download with MyNoX Download Manager: fast, free, and it looks like the download manager you already know. {link}	I download with MyNoX Download Manager: fast, free, and it looks like the download manager you already know. {link}
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -1542,7 +1543,7 @@
 	Import...	Import...
 #. value in a column's filter list in the download list
 	In a queue	In a queue
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	In the categories: the selected category's menu	In the categories: the selected category's menu
 #. text in extension.rs
 #. one-click helper, Firefox, step 2
@@ -1568,6 +1569,9 @@
 #. text in a download's progress window
 #. the torrent's identifier
 	Info hash	Info hash
+#. text in the update window (Help, Check for updates)
+#. verb: the update window's third step, under a dot on its progress line (Download, Verify, Install, Restart MyNoX): put the new version in place
+	Install	Install
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window, under why
 	Install 7-Zip (free), then right-click the download and choose Extract.	Install 7-Zip (free), then right-click the download and choose Extract.
@@ -1586,8 +1590,7 @@
 #. text in the Download video window
 #. button: download and install the yt-dlp program
 	Install yt-dlp	Install yt-dlp
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
-#. Check for updates, after Update now downloaded it: unpacking and putting the new version in place
+#. text in the update window (Help, Check for updates)
 #. the trailing ... means it is still going on: keep it
 	Installing the update...	Installing the update...
 #. text in the Options window
@@ -1666,7 +1669,7 @@
 	Jordan	Jordan
 #. text in the Scheduler window
 	July	July
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Jump to the download whose name starts with it	Jump to the download whose name starts with it
 #. text in the Scheduler window
 	June	June
@@ -1686,7 +1689,7 @@
 #. text in the Add torrent window
 #. Add trackers: under the box
 	Kept with the torrent, after the trackers it has.	Kept with the torrent, after the trackers it has.
-#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. window title in the Help menu's windows (About, shortcuts, Tell a friend)
 	Keyboard shortcuts	Keyboard shortcuts
 #. window title in the Options window
 #. window title: the keys that force or prevent downloading with MyNoX
@@ -1726,9 +1729,9 @@
 #. text in a download's Properties window
 #. {last} = the date and time of the last attempt to download
 	Last try  {last}	Last try  {last}
-#. button in gallerydlg.rs; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in the Add torrent window; text in the Download video window
-#. button: not now (download the update later)
+#. button in gallerydlg.rs; text in the Add torrent window; text in the update window (Help, Check for updates); text in the Download video window
 #. button: add it now, start downloading later
+#. button: not now (download the update later)
 	Later	Later
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -1756,7 +1759,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Libya	Libya
-#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. link (opens a web page) in the Help menu's windows (About, shortcuts, Tell a friend)
 	Licenses and credits	Licenses and credits
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -1831,7 +1834,7 @@
 #. text in the Options window
 #. the trailing ... means it is still going on: keep it
 	Looking for your default browser...	Looking for your default browser...
-#. text in the Download video window
+#. text in the download list (sizes, speeds, status); text in a download's progress window; text in the Download video window
 #. the trailing ... means it is still going on: keep it
 	Looking the page up...	Looking the page up...
 #. text in countries.rs
@@ -1845,9 +1848,9 @@
 	Madagascar	Madagascar
 #. message or event log entry in the main window
 	Main download queue	Main download queue
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Make everything larger / smaller (View → Interface size)	Make everything larger / smaller (View → Interface size)
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Make the selection longer or shorter	Make the selection longer or shorter
 #. text in crashui.rs
 #. crash report window: downloading the symbols that turn addresses into function names; {done} and {total} are megabytes
@@ -1966,16 +1969,16 @@
 #. button in a download's Properties window
 #. verb: move the file to another folder
 	Move	Move
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Move a page up / down	Move a page up / down
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Move between the categories and the download list	Move between the categories and the download list
 #. text in the Scheduler window
 	Move down	Move down
 #. text in a dialog box
 #. choice in Delete category: what happens to the category's downloads
 	Move its downloads to General	Move its downloads to General
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Move or rename the selected download	Move or rename the selected download
 #. text in a download's Properties window
 	Move to folder	Move to folder
@@ -1983,7 +1986,7 @@
 	Move to queue	Move to queue
 #. text in the Scheduler window
 	Move up	Move up
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Move without changing the selection	Move without changing the selection
 #. message or event log entry in the main window
 	Move/Rename	Move/Rename
@@ -2015,6 +2018,9 @@
 #. text in remote.rs
 #. remote control page (on a phone): the address typed isn't one MyNoX downloads (not http, https, ftp or magnet)
 	MyNoX cannot download this address.	MyNoX cannot download this address.
+#. text in the update window (Help, Check for updates)
+#. the update window, while the new version is put in place: MyNoX's windows close and the new version opens, with nothing to do for the user
+	MyNoX closes for a moment and opens again by itself.	MyNoX closes for a moment and opens again by itself.
 #. text in remote.rs
 #. remote control page (on a phone): adding a download failed
 	MyNoX could not add it.	MyNoX could not add it.
@@ -2028,7 +2034,7 @@
 #. remote control page (on a phone): MyNoX can't be reached now; the page keeps trying by itself
 #. the trailing ... means it is still going on: keep it
 	MyNoX does not answer. Trying again...	MyNoX does not answer. Trying again...
-#. message or event log entry in the main window; window title in a dialog box; text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. message or event log entry in the main window; window title in a dialog box; text in the Help menu's windows (About, shortcuts, Tell a friend)
 	MyNoX Download Manager	MyNoX Download Manager
 #. text in unix.rs
 #. Linux, at start, on the terminal and in a message box: a library the window needs isn't installed; {libraries} = its file names (libxkbcommon-x11.so.0…), left as they are
@@ -2055,7 +2061,7 @@
 #. text in the Options window
 #. \\n starts a new line: break lines where they fit the translation
 	MyNoX Download Manager writes every connection straight into the final\nfile (a sparse part file next to it), so no temporary directory and no\nassembling step are needed.	MyNoX Download Manager writes every connection straight into the final\nfile (a sparse part file next to it), so no temporary directory and no\nassembling step are needed.
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the update window (Help, Check for updates)
 #. {version} = a version number (keep the braces as they are)
 	MyNoX Download Manager {version} is available (released {date}).	MyNoX Download Manager {version} is available (released {date}).
 #. text in helpers.rs
@@ -2065,6 +2071,9 @@
 #. text in unix.rs
 #. Linux, at start, on the terminal: the libraries an X11 window needs aren't installed, so the window opens through Wayland instead, where menus can't be placed under what was clicked; {libraries} = their file names, left as they are
 	MyNoX Download Manager's X11 window needs {libraries}, which this system lacks: it opens on Wayland instead, where its menus may open away from their titles.	MyNoX Download Manager's X11 window needs {libraries}, which this system lacks: it opens on Wayland instead, where its menus may open away from their titles.
+#. text in the update window (Help, Check for updates)
+#. the headline of the window a new version opens with, right after it was installed
+	MyNoX is updated	MyNoX is updated
 #. text in extension.rs
 	MyNoX opened the browser's extensions page and copied where the extension is. Do these steps there:	MyNoX opened the browser's extensions page and copied where the extension is. Do these steps there:
 #. text in remote.rs
@@ -2182,10 +2191,10 @@
 #. text in the Options window
 #. Options → Remote → Status: on, but the computer has no local network address now
 	No local network now: it starts when the computer joins one.	No local network now: it starts when the computer joins one.
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, shortcuts, Tell a friend)
 #. Tell a friend: Email found no mail program
 	No mail app opened.	No mail app opened.
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, shortcuts, Tell a friend)
 	No mail app: the message is copied, paste it in your mail.	No mail app: the message is copied, paste it in your mail.
 #. text in errors.rs
 	no peer sent the torrent's file list in time	no peer sent the torrent's file list in time
@@ -2299,7 +2308,7 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
 	Offline ({status})	Offline ({status})
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in the Add torrent window
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in extracting archives (a download's log, the Archive password window); button in the Help menu's windows (About, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in the Add torrent window; text in the update window (Help, Check for updates)
 	OK	OK
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -2388,9 +2397,9 @@
 #. text in crashui.rs
 #. crash report window button: open the GitHub issue already filed (and copy the report to add it there)
 	Open the reported issue	Open the reported issue
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Open the selected download	Open the selected download
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Open the selected download's menu	Open the selected download's menu
 #. message or event log entry in the main window; text in the Add torrent window
 	Open torrent file	Open torrent file
@@ -2539,7 +2548,7 @@
 #. text in the download list (sizes, speeds, status)
 #. category name: programs and installers (exe, msi)
 	Programs	Programs
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Properties of the selected download	Properties of the selected download
 #. text in a download's progress window
 	Property	Property
@@ -2676,7 +2685,7 @@
 #. message or event log entry in the main window
 #. event log entry, past tense: the download resumed (just now)
 	Resumed	Resumed
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the update window (Help, Check for updates)
 #. button: check for updates again
 	Retry	Retry
 #. text in a download's progress window
@@ -2775,24 +2784,24 @@
 #. button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs
 #. button in Download video for a playlist: tick every video
 	Select all	Select all
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Select all downloads	Select all downloads
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Select every download up to this one	Select every download up to this one
 #. button in playlistdlg.rs; button in the Add torrent window
 #. button in Download video for a playlist: untick every video
 	Select none	Select none
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Select or unselect one more download	Select or unselect one more download
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Select or unselect the download with the dotted outline	Select or unselect the download with the dotted outline
 #. group box title in the Options window
 	Select sounds for MyNoX Download Manager events	Select sounds for MyNoX Download Manager events
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Select the downloads in the box	Select the downloads in the box
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Select the first / last download	Select the first / last download
-#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. what a keyboard shortcut does in the Help menu's windows (About, shortcuts, Tell a friend)
 	Select the previous / next download	Select the previous / next download
 #. text in the Add torrent window
 #. the files chosen: {files} = "3 files", {size} = their total size
@@ -2801,7 +2810,7 @@
 #. text in crashui.rs
 #. crash report window button: open GitHub's crash report form filled in
 	Send on GitHub	Send on GitHub
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, shortcuts, Tell a friend)
 	Send this to a friend:	Send this to a friend:
 #. text in the Options window
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MyNoX then downloads the files from it (no connections to peers)
@@ -2991,7 +3000,7 @@
 #. the kind of file the Open dialog lists (sound files)
 #. tab title: sound settings
 	Sounds	Sounds
-#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. link (opens a web page) in the Help menu's windows (About, shortcuts, Tell a friend)
 	Source code	Source code
 #. text in the Link grabber window
 #. Link grabber: {source} is where the links came from ("Links from the browser", a file's name, "Pasted")
@@ -3169,7 +3178,7 @@
 #. text in the Options window
 #. \\n starts a new line: break lines where they fit the translation
 	Tasks → Link grabber, or the browser's "Download all links": a split\narchive's volumes are one package, the other links of a page another.	Tasks → Link grabber, or the browser's "Download all links": a split\narchive's volumes are one package, the other links of a page another.
-#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. window title in the Help menu's windows (About, shortcuts, Tell a friend)
 	Tell a friend	Tell a friend
 #. group box title in the Options window
 	Temporary directory	Temporary directory
@@ -3220,7 +3229,7 @@
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
 	The changes apply when you click OK.	The changes apply when you click OK.
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, shortcuts, Tell a friend)
 #. Tell a friend: Copy failed (another program holds the clipboard)
 	The clipboard is busy: try again.	The clipboard is busy: try again.
 #. text in debrid.rs
@@ -3268,7 +3277,7 @@
 #. message or event log entry in the main window
 #. {error} = an error message (keep the braces as they are)
 	The download list could not be saved: {error}. Changes are kept while MyNoX runs.	The download list could not be saved: {error}. Changes are kept while MyNoX runs.
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, shortcuts, Tell a friend)
 	The download manager you already know, rebuilt to be faster. Free and open source under the GNU GPL, version 3 or later. Videos are found by yt-dlp; torrents run on librqbit.	The download manager you already know, rebuilt to be faster. Free and open source under the GNU GPL, version 3 or later. Videos are found by yt-dlp; torrents run on librqbit.
 #. text in a dialog box
 	The download queue is done.	The download queue is done.
@@ -3337,7 +3346,7 @@
 	the password is wrong	the password is wrong
 #. text in errors.rs
 	the path is too long for Windows: {path}	the path is too long for Windows: {path}
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
 	the release has no version	the release has no version
 #. text in errors.rs
@@ -3409,10 +3418,10 @@
 #. message or event log entry in the main window
 #. {error} = an error message (keep the braces as they are)
 	The trackers could not be added: {error}	The trackers could not be added: {error}
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the update window (Help, Check for updates)
 #. {error} = an error message (keep the braces as they are)
 	The update couldn't be installed: {error}	The update couldn't be installed: {error}
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the update window (Help, Check for updates)
 	The update is open in your system's package installer.	The update is open in your system's package installer.
 #. text in a download's Properties window
 	The web page from which this file was obtained:	The web page from which this file was obtained:
@@ -3733,10 +3742,10 @@
 #. text in playlistdlg.rs
 #. a quality in Download video for a whole playlist: each video at this height or the nearest below; {height} is a number (1080)
 	Up to {height}p	Up to {height}p
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the update window (Help, Check for updates)
 #. button: download and install the new version, then restart
 	Update now	Update now
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the update window (Help, Check for updates)
 #. {error} = an error message (keep the braces as they are)
 	Updates could not be checked: {error}	Updates could not be checked: {error}
 #. text in a dialog box
@@ -3817,10 +3826,10 @@
 	Verify	Verify
 #. window title in the Checksum window; text in the Checksum window
 	Verify checksum	Verify checksum
-#. text in the download list (sizes, speeds, status)
+#. text in the download list (sizes, speeds, status); text in the update window (Help, Check for updates)
 #. the trailing ... means it is still going on: keep it
 	Verifying...	Verifying...
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, shortcuts, Tell a friend)
 #. {version} = a version number (keep the braces as they are)
 	Version {version} ({commit})	Version {version} ({commit})
 #. text in the download list (sizes, speeds, status)
@@ -3893,7 +3902,7 @@
 #. text in crashui.rs
 #. crash report window: label of the box where the user describes what they did
 	What were you doing when it happened? (optional)	What were you doing when it happened? (optional)
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the update window (Help, Check for updates)
 	What's new:	What's new:
 #. text in remote.rs
 #. remote control page (on a phone): label of the choice: start the new download now, or let it wait in a queue
@@ -3953,14 +3962,14 @@
 #. button in helpers.rs
 #. the first start's helpers window: download yt-dlp and ffmpeg (the recommended answer)
 	Yes, download them (recommended)	Yes, download them (recommended)
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the update window (Help, Check for updates)
 #. {version} = a version number (keep the braces as they are)
 	You have the latest version of MyNoX Download Manager ({version}).	You have the latest version of MyNoX Download Manager ({version}).
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the update window (Help, Check for updates)
 #. Check for updates, under the new version's line, when MyNoX was installed by the Linux system's package manager (pacman, ...), which MyNoX can't update itself
 #. {version} = a version number (keep the braces as they are)
 	You have version {version}, from your system's package manager: update it there.	You have version {version}, from your system's package manager: update it there.
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the update window (Help, Check for updates)
 #. {version} = a version number (keep the braces as they are)
 	You have version {version}.	You have version {version}.
 #. text in extension.rs
@@ -4490,79 +4499,79 @@ extension	Wait a moment, then try again.	Wait a moment, then try again.
 #. text in the browser extension
 #. pairing failed: the code was wrong
 extension	Wrong code.	Wrong code.
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Alt+Enter	Alt+Enter
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Ctrl++ / Ctrl+-	Ctrl++ / Ctrl+-
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Ctrl+0	Ctrl+0
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Ctrl+A	Ctrl+A
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Ctrl+click	Ctrl+click
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Ctrl+F	Ctrl+F
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Ctrl+M / F2	Ctrl+M / F2
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Ctrl+N	Ctrl+N
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Ctrl+Space	Ctrl+Space
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Ctrl+Up / Ctrl+Down	Ctrl+Up / Ctrl+Down
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Delete	Delete
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Drag on blank space	Drag on blank space
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Enter	Enter
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Esc	Esc
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	F3	F3
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Home / End	Home / End
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Page Up / Page Down	Page Up / Page Down
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Shift+click	Shift+click
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Shift+Delete	Shift+Delete
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Shift+F10	Shift+F10
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Shift+F10 / Menu	Shift+F10 / Menu
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Shift+Up / Shift+Down	Shift+Up / Shift+Down
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Tab	Tab
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Type a name	Type a name
-#. key name or combination in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. key name or combination in the Help menu's windows (About, shortcuts, Tell a friend)
 #. translate key names as the keyboard shows them (e.g. Strg for Ctrl)
 key	Up / Down	Up / Down
 #. menu command in the main window

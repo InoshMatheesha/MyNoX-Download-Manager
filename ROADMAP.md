@@ -6,6 +6,15 @@ are in [CHANGELOG.md](CHANGELOG.md). Ideas and bug reports are welcome in
 
 ✅ done · 🔄 being built · 📋 planned
 
+## Version 1.0.11
+
+- ✅ Video look-ups in seconds on networks whose IPv6 doesn't reach the site (YouTube)
+- ✅ The browser's video button offers only the qualities the video has
+- ✅ The download window opens at the click, and a failure is told there
+- ✅ Updating redesigned: one window with its steps on a line, a small window while MyNoX is
+  closed, and what is new when it opens again
+- 📋 The same IPv6 check for galleries (gallery-dl)
+
 ## Version 1.0.10
 
 - ✅ A format picked on the browser's video button is listed at once ("Looking the page up..."),

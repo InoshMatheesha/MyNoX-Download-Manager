@@ -120,6 +120,19 @@ pub struct ApiAnswer {
     pub api: bool,
 }
 
+/// `{"video_page": …, "video_look": true}` (the browser's button panel): what the page's video can
+/// be downloaded in.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct VideoAnswer {
+    /// The page was looked up and holds one video. False: it couldn't be, or it is a list.
+    pub known: bool,
+    /// The qualities the video has, best first (of [`crate::VIDEO_FORMATS`]); none for a plain
+    /// file, whose picture size isn't known.
+    pub heights: Vec<u32>,
+    /// It has a sound to save.
+    pub sound: bool,
+}
+
 /// An unknown question or action, or a question while the API is off.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ErrorAnswer {
@@ -159,6 +172,7 @@ pub fn schema() -> serde_json::Value {
     let _ = generator.subschema_for::<ApiAnswer>();
     let _ = generator.subschema_for::<AddAnswer>();
     let _ = generator.subschema_for::<PairAnswer>();
+    let _ = generator.subschema_for::<VideoAnswer>();
     let _ = generator.subschema_for::<ErrorAnswer>();
     let defs = generator.take_definitions(true);
     serde_json::json!({

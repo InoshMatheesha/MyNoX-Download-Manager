@@ -48,16 +48,20 @@
     video_panel_original_note: "as the site has it",
     video_panel_window: "More options…",
   };
-  // The panel's formats (mynox_ipc::VIDEO_FORMATS): the app downloads in it at once.
+  // The panel's formats (mynox_ipc::VIDEO_FORMATS): the app downloads in it at once. Of the
+  // numbered ones it shows those the video has (`showFormats`).
   const FORMATS = {
     video: [
       ["best", null, "MP4"],
+      ["4320", "4320p", "8K"],
       ["2160", "2160p", "4K"],
       ["1440", "1440p", "2K"],
       ["1080", "1080p", "Full HD"],
       ["720", "720p", "HD"],
       ["480", "480p", "SD"],
       ["360", "360p", "SD"],
+      ["240", "240p", "SD"],
+      ["144", "144p", "SD"],
     ],
     audio: [
       ["mp3-320", "MP3", "320 kbps"],
@@ -304,6 +308,10 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
   background: rgba(110, 165, 255, .32); border-color: rgba(170, 205, 255, .6); outline: none;
 }
 .panel .fmt:active { transform: scale(.97); }
+.panel [hidden] { display: none; }
+/* The video's qualities, being asked for: two empty places that breathe. */
+.panel .wait { height: 44px; border-radius: 10px; background: rgba(255, 255, 255, .10); animation: mynox-wait .9s ease-in-out infinite alternate; }
+@keyframes mynox-wait { from { opacity: 1; } to { opacity: .35; } }
 .panel .fmt b { font-weight: 650; font-size: 13px; color: #fff; }
 .panel .fmt small { font-size: 11px; color: rgba(255, 255, 255, .64); }
 .panel .wide { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
@@ -316,6 +324,7 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) {
   .pill, .panel { transition: none; transform: none; }
   .pill.busy .go img { animation: none; opacity: .6; }
+  .panel .wait { animation: none; }
 }
 `;
   // A constructed sheet: a page whose Content-Security-Policy refuses inline styles can't strip
@@ -380,6 +389,12 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
       b.append(strong, small);
       grid.appendChild(b);
     }
+  }
+  const videoGrid = panel.querySelector(".g-video");
+  for (let i = 0; i < 2; i += 1) {
+    const wait = document.createElement("div");
+    wait.className = "wait";
+    videoGrid.appendChild(wait);
   }
   const pill = shadow.querySelector(".pill");
   const go = shadow.querySelector(".go");
@@ -764,6 +779,47 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
     }, 2200);
   }
 
+  // The panel's qualities: the ones in `heights`, the video's own. Null: not known; then with
+  // `waiting` the empty places show, else "Best quality" stands alone (More options… lists the
+  // rest). `sound` false: a video without any.
+  function showFormats(heights, waiting, sound = true) {
+    const focused = shadow.activeElement;
+    for (const b of videoGrid.querySelectorAll(".fmt")) {
+      const h = Number(b.dataset.fmt);
+      b.hidden = Boolean(h) && !(heights && heights.includes(h));
+    }
+    for (const w of videoGrid.querySelectorAll(".wait")) w.hidden = !(waiting && !heights);
+    videoGrid.setAttribute("aria-busy", String(Boolean(waiting && !heights)));
+    for (const e of [panel.querySelector(".h-audio"), panel.querySelector(".g-audio")]) e.hidden = !sound;
+    // A focused button that went leaves the focus to the first one.
+    if (panelOpen && focused && panel.contains(focused) && focused.closest("[hidden]")) panel.querySelector(".fmt").focus({ preventScroll: true });
+    if (panelOpen) position();
+  }
+
+  // Ask which qualities the video has, as the panel opens over it: the page's own player at once,
+  // and the app, whose look-up has the last word (and serves the download picked meanwhile).
+  let panelAsk = 0;
+  function askFormats() {
+    const mine = (panelAsk += 1);
+    showFormats(null, Boolean(video || held));
+    if (!video && !held) return;
+    const { drm, src, url, at } = held ? held.d : describe(video, video.getBoundingClientRect());
+    if (drm) return showFormats(null, false);
+    let quick = null;
+    let answered = false;
+    const current = () => panelOpen && mine === panelAsk;
+    send({ type: "formats", quick: true, src, url, at }).then((r) => {
+      quick = (r && r.heights) || null;
+      if (current() && quick && !answered) showFormats(quick, false);
+    });
+    send({ type: "formats", src, url, at }).then((r) => {
+      answered = Boolean(r && r.heights);
+      if (!current()) return;
+      if (answered) showFormats(r.heights, false, r.sound);
+      else showFormats(quick, false);
+    });
+  }
+
   // The first format takes the focus, as a menu's first item does: the arrows, Enter and
   // Escape work at once, after a click too.
   function openPanel() {
@@ -771,6 +827,7 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
     panelOpen = true;
     panel.classList.add("open");
     go.setAttribute("aria-expanded", "true");
+    askFormats();
     position();
     requestAnimationFrame(() => panelOpen && panel.classList.add("in"));
     panel.querySelector(".fmt").focus({ preventScroll: true });
@@ -854,7 +911,7 @@ button:focus-visible { outline: 2px solid #2a78d6; outline-offset: -2px; }
       go.focus();
       e.stopPropagation();
     } else if (panelOpen && (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-      const items = [...panel.querySelectorAll("button")];
+      const items = [...panel.querySelectorAll("button")].filter((b) => !b.closest("[hidden]"));
       const i = items.indexOf(shadow.activeElement);
       const back = e.key === "ArrowUp" || e.key === (panel.dir === "rtl" ? "ArrowRight" : "ArrowLeft");
       items[(Math.max(i, 0) + (back ? items.length - 1 : 1)) % items.length].focus();

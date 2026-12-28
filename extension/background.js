@@ -1932,28 +1932,59 @@ function playingAt(x, y) {
 
 // The formats the button's panel offers (video.js FORMATS; the app's mynox_ipc::VIDEO_FORMATS):
 // any other word from a page goes nowhere.
-const VIDEO_FORMATS = ["best", "2160", "1440", "1080", "720", "480", "360", "mp3-320", "mp3-128", "opus", "audio"];
+const VIDEO_FORMATS = ["best", "4320", "2160", "1440", "1080", "720", "480", "360", "240", "144", "mp3-320", "mp3-128", "opus", "audio"];
+// How long the app may look a page up for the panel (mynox_ipc's LOOK_WAIT, and a little more).
+const LOOK_WAIT = 50000;
+
+// The qualities that player offers for what it plays, best first ([] when it doesn't say). Run in
+// the page, as `playingAt` is: YouTube's own names for them, by which it labels a Short's upright
+// picture too, else the labels of the formats it was given.
+function qualitiesAt(x, y) {
+  let best = null;
+  for (const v of document.querySelectorAll("video")) {
+    const r = v.getBoundingClientRect();
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+    if (!best || r.width * r.height < best.area) best = { v, area: r.width * r.height };
+  }
+  const player = best && best.v.closest(".html5-video-player");
+  const names = { highres: 4320, hd2160: 2160, hd1440: 1440, hd1080: 1080, hd720: 720, large: 480, medium: 360, small: 240, tiny: 144 };
+  try {
+    let found = ((player && player.getAvailableQualityLevels && player.getAvailableQualityLevels()) || []).map((q) => names[q]);
+    if (!found.some(Boolean)) {
+      const data = player && player.getPlayerResponse && player.getPlayerResponse();
+      found = ((data && data.streamingData && data.streamingData.adaptiveFormats) || []).map((f) => parseInt(f.qualityLabel, 10));
+    }
+    return [...new Set(found.filter(Boolean))].sort((a, b) => b - a);
+  } catch {
+    return [];
+  }
+}
 
 const isYouTube = (url) => /(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be)$/i.test(siteOf(url));
 
 // The watch address of what the player at `at` (the video's middle, in the sender's frame) plays,
 // or "": a page without such a player, one too old for `world`, a page extensions may not read.
 async function playingVideo(sender, at) {
-  if (!at || !ext.scripting || !sender.tab) return "";
+  const id = await askPlayer(sender, at, playingAt);
+  return typeof id === "string" && /^[\w-]{6,32}$/.test(id) ? `https://www.youtube.com/watch?v=${id}` : "";
+}
+
+// What `func` finds in the page's own world for the player at `at`; null when it can't be asked.
+async function askPlayer(sender, at, func) {
+  if (!at || !ext.scripting || !sender.tab) return null;
   try {
     const [found] = await withTimeout(
       ext.scripting.executeScript({
         target: { tabId: sender.tab.id, frameIds: [sender.frameId || 0] },
         world: "MAIN",
-        func: playingAt,
+        func,
         args: [Number(at.x) || 0, Number(at.y) || 0],
       }),
       3000,
     );
-    const id = found && found.result;
-    return /^[\w-]{6,32}$/.test(id || "") ? `https://www.youtube.com/watch?v=${id}` : "";
+    return found ? found.result : null;
   } catch {
-    return "";
+    return null;
   }
 }
 
@@ -1969,6 +2000,49 @@ async function videoAddress(m, page, sender) {
   }
   const site = (u) => siteOf(u).replace(/^(www|m|music)\./, "");
   return named && site(named) === site(page) ? named : page;
+}
+
+// The video a message of the button is about, as the app takes it: its page (`own`), the file or
+// stream it plays (`src`, when it has one of its own), and what the browser sends with them. Null
+// when nothing names it. The panel's question and the format picked in it say the same, so the
+// app downloads from the look-up the question began.
+async function clickedVideo(m, page, sender) {
+  await mediaBack;
+  const tab = sender.tab || {};
+  const src = typeof m.src === "string" && /^https?:/i.test(m.src) ? m.src : await streamFor(sender);
+  // A playing stream or file of its own still goes as `src`, with the page for its Referer.
+  const named = await videoAddress(m, page, sender);
+  if (!named && !src) return null;
+  const own = named || page;
+  return {
+    own,
+    sent: {
+      ...(src ? { src } : {}),
+      referrer: tab.url && tab.url !== own ? tab.url : "",
+      // The cookies of what yt-dlp is given (the app files them under its host): the stream's
+      // own server may not be the page's, and the page's cookies are not for it.
+      ...(await videoCookies(src || own, { incognito: tab.incognito, storeId: tab.cookieStoreId })),
+      ...(tab.incognito ? { private: true } : {}),
+    },
+  };
+}
+
+// The button's panel opened: the qualities to show. `heights` null: not known (yet). First what
+// the page's own player says (`quick`: YouTube's, at once), then what the app finds by looking the
+// page up, which starts with this question: a format picked meanwhile downloads from it.
+async function panelFormats(m, page, sender) {
+  const known = (list) => (Array.isArray(list) ? list.filter((h) => VIDEO_FORMATS.includes(String(h))) : null);
+  if (m.quick) {
+    const list = isYouTube(page) ? known(await askPlayer(sender, m.at, qualitiesAt)) : null;
+    return { heights: list && list.length ? list : null };
+  }
+  // Another MyNoX (a server) takes addresses only.
+  if (await remoteTarget()) return { heights: null };
+  const video = await clickedVideo(m, page, sender);
+  if (!video) return { heights: null };
+  // Under `look`, with no `url`: an older app refuses it and opens nothing.
+  const reply = await native({ look: video.own, ...video.sent }, LOOK_WAIT);
+  return reply.ok ? { heights: known(reply.heights), sound: reply.sound !== false } : { heights: null };
 }
 
 async function pageMessage(m, sender) {
@@ -1995,25 +2069,17 @@ async function pageMessage(m, sender) {
     bypass.set(m.url, { at: Date.now() });
     return { ok: true };
   }
+  if (m.type === "formats" && page) return panelFormats(m, page, sender);
   if (m.type === "video" && page) {
-    await mediaBack;
-    const src = typeof m.src === "string" && /^https?:/i.test(m.src) ? m.src : await streamFor(sender);
-    // A playing stream or file of its own still goes as `src`, with the page for its Referer.
-    const named = await videoAddress(m, page, sender);
-    if (!named && !src) return { ok: false, why: "unnamed" };
-    const own = named || page;
+    const video = await clickedVideo(m, page, sender);
+    if (!video) return { ok: false, why: "unnamed" };
     const reply = await native({
       video: true,
-      url: own,
-      ...(src ? { src } : {}),
+      url: video.own,
       title: typeof m.title === "string" ? m.title.slice(0, 300) : "",
       // The panel's format: the app downloads at once in it, without its window.
       ...(VIDEO_FORMATS.includes(m.format) ? { format: m.format } : {}),
-      referrer: tab.url && tab.url !== own ? tab.url : "",
-      // The cookies of what yt-dlp is given (the app files them under its host): the stream's
-      // own server may not be the page's, and the page's cookies are not for it.
-      ...(await videoCookies(src || own, { incognito: tab.incognito, storeId: tab.cookieStoreId })),
-      ...(tab.incognito ? { private: true } : {}),
+      ...video.sent,
     });
     return { ok: Boolean(reply.ok), why: reply.why };
   }

@@ -23,6 +23,8 @@ function fakeApi({
   reply = { ok: true },
   // What the page's own player says it plays (video.js's button on YouTube); undefined: it can't be read.
   playing,
+  // The qualities that player offers (the button's panel); undefined: it doesn't say.
+  qualities,
   // The video button's exclude_matches (the Chrome Web Store's copy).
   videoExcludes,
   types = DEFAULT_TYPES,
@@ -176,6 +178,7 @@ function fakeApi({
           if (playing === undefined) throw new Error("Cannot access contents of the page");
           return [{ result: playing }];
         }
+        if (func && func.name === "qualitiesAt") return [{ result: qualities }];
         if (func && func.name === "mediaElements") {
           if (!frames) throw new Error("Cannot access contents of the page");
           return Object.entries(frames).map(([frameId, result]) => ({ frameId: Number(frameId), result }));
@@ -1708,10 +1711,50 @@ const popupState = (listeners) =>
   ok("the button panel's formats: the same in the page, the extension and the app");
 }
 
+// The button's panel asks which qualities the video has: YouTube's player at once, then the app,
+// which looks the page up under `look` (no `url`: an older app takes it for nothing).
+{
+  const ask = (listeners, m, url) =>
+    new Promise((r) => listeners.message({ type: "formats", at: { x: 1, y: 1 }, ...m }, { id: "ours", url, frameId: 0, tab: { id: 2, url } }, (v) => r(JSON.parse(JSON.stringify(v)))));
+  const watch = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+  const answer = { ok: true, heights: [1440, 1080, 999], sound: true };
+  const { api, calls, listeners } = fakeApi({ firefox: false, playing: "dQw4w9WgXcQ", qualities: [1440, 1080, 2880], reply: answer });
+  load(api, false);
+  assert.deepEqual(await ask(listeners, { quick: true }, watch), { heights: [1440, 1080] }, "only words the app takes");
+  assert.equal(natives(calls).length, 0, "the player's answer asks no app");
+  assert.deepEqual(await ask(listeners, {}, watch), { heights: [1440, 1080], sound: true });
+  const sent = natives(calls).at(-1);
+  assert.deepEqual([sent.look, sent.url, sent.video, sent.cookies], [watch, undefined, undefined, "sid=1"]);
+  // The format picked next names the same video with the same context: one look-up for both.
+  await new Promise((r) => listeners.message({ type: "video", format: "1080", at: { x: 1, y: 1 } }, { id: "ours", url: watch, frameId: 0, tab: { id: 2, url: watch } }, r));
+  const picked = natives(calls).at(-1);
+  assert.deepEqual([picked.url, picked.referrer, picked.format], [sent.look, sent.referrer, "1080"]);
+  // Elsewhere no player says; an app that can't tell (older, not running) leaves it unknown.
+  assert.deepEqual(await ask(listeners, { quick: true }, "https://tube.test/v/1"), { heights: null });
+  const old = fakeApi({ firefox: false, reply: { ok: false, why: "refused", error: "not an http(s) or ftp(s) URL" } });
+  load(old.api, false);
+  assert.deepEqual(await ask(old.listeners, {}, "https://tube.test/v/1"), { heights: null });
+  ok("the button's panel: the video's own qualities, from the player, then the app");
+}
+// The player's own names for its qualities (background.js qualitiesAt), run as the page runs it.
+{
+  const bg = readFileSync(new URL("../../extension/background.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const source = /function qualitiesAt\(x, y\) \{[\s\S]*?\n\}\n/.exec(bg)[0];
+  const at = (player) => {
+    const v = { getBoundingClientRect: () => ({ left: 0, top: 0, right: 10, bottom: 10, width: 10, height: 10 }), closest: () => player };
+    return JSON.parse(JSON.stringify(vm.runInNewContext(`${source}; qualitiesAt(5, 5)`, { document: { querySelectorAll: () => [v] } })));
+  };
+  assert.deepEqual(at({ getAvailableQualityLevels: () => ["hd1440", "hd1080", "hd720", "large", "auto"] }), [1440, 1080, 720, 480]);
+  const labels = ["1080p60", "1080p", "720p", undefined];
+  assert.deepEqual(at({ getAvailableQualityLevels: () => [], getPlayerResponse: () => ({ streamingData: { adaptiveFormats: labels.map((qualityLabel) => ({ qualityLabel })) } }) }), [1080, 720]);
+  assert.deepEqual(at(null), []);
+  ok("background.js: a player's qualities by its own names");
+}
+
 // The codes agree end to end: the app's (mynox_ipc::capture::Declined::code), the extension's own
 // ("site-access"), and a popup text for each.
 {
-  const rust = readFileSync(new URL("../../crates/ipc/src/capture.rs", import.meta.url), "utf8");
+  const rust = readFileSync(new URL("../../crates/ipc/src/capture.rs", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const body = /pub fn code\(self\)[\s\S]*?\n    \}\n/.exec(rust)[0];
   const codes = [...body.matchAll(/=> "([a-z-]+)"/g)].map((m) => m[1]);
   assert.deepEqual(codes, ["integration-off", "browser", "file-type", "site", "address", "small"]);
@@ -1943,7 +1986,7 @@ const ask = (listeners) => (m, sender) => new Promise((r) => listeners.message(m
 // Another MyNoX (#157): the file types caught for it are the app's defaults, and every message
 // the pairing can end with is there.
 {
-  const capture = readFileSync(new URL("../../crates/ipc/src/capture.rs", import.meta.url), "utf8");
+  const capture = readFileSync(new URL("../../crates/ipc/src/capture.rs", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const app = /pub const DEFAULT_AUTO_TYPES: &str = "([^"]+)"/.exec(capture)[1];
   const ours = /const DEFAULT_TYPES =\s*"([^"]+)"/.exec(code)[1];
   assert.equal(ours, app, "DEFAULT_TYPES is the app's DEFAULT_AUTO_TYPES");

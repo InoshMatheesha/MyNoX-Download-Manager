@@ -10,6 +10,8 @@
 //!   that page (`{"ok": …}`, Options' rules); `{"video": true, "url": page}` opens the Download
 //!   video window for it (`src`: the video's own file, or its stream's manifest; with
 //!   `explicit`, the toolbar button's list of the tab's media asked, wherever the button shows);
+//!   `{"look": page}` (its panel opened) asks a running app which formats the video has
+//!   (`{"ok": true, "heights": [1080, …], "sound": true}`);
 //!   `{"hideSite": host}` keeps it off that site from now on;
 //!   `{"openOptions": true}` opens Options where it is set up.
 //! - `mynox-nmhost --register` / `--unregister`: writes / removes the host
@@ -110,6 +112,10 @@ struct Message {
     /// The format picked in the button's panel (`video`; one of `mynox_ipc::VIDEO_FORMATS`):
     /// downloaded at once in it. None: the Download video window opens.
     format: Option<String>,
+    /// The button's panel opened over the video at this address (`src` and the rest as for
+    /// `video`): which formats it has. Under its own key, with no `url`: an older host takes it
+    /// for an address it can't download, and opens nothing.
+    look: String,
     /// The button's menu: keep it off this site (a host name).
     hide_site: Option<String>,
     /// The button's menu: open its settings in Options (`page`: the toolbar button's popup asks
@@ -176,6 +182,12 @@ struct Reply {
     /// extension to say (its popup).
     #[serde(skip_serializing_if = "Option::is_none")]
     declined: Option<&'static str>,
+    /// For `look`: the qualities the video has, best first, and whether it has a sound to save
+    /// (`mynox_ipc::api::VideoAnswer`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    heights: Option<Vec<u32>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sound: Option<bool>,
 }
 
 impl Reply {
@@ -249,6 +261,9 @@ fn answer(m: Message, rules: &mynox_ipc::capture::CaptureRules) -> Reply {
             ok: rules.panel_on(&m.url, m.referrer.as_deref(), browser),
             ..Default::default()
         };
+    }
+    if !m.look.is_empty() {
+        return look(m, rules, browser);
     }
     let hide = m
         .hide_site
@@ -326,6 +341,32 @@ fn answer(m: Message, rules: &mynox_ipc::capture::CaptureRules) -> Reply {
         };
     }
     delivered(&to_command(m))
+}
+
+/// The answer to `look`. Asked of a running app only: a panel opened starts nothing. No answer is
+/// `refused`, which says nothing about the connection to MyNoX.
+fn look(mut m: Message, rules: &mynox_ipc::capture::CaptureRules, browser: &str) -> Reply {
+    m.url = std::mem::take(&mut m.look);
+    m.format = None;
+    let cmd = match video_command(&m, rules, browser) {
+        Ok(cmd) => mynox_ipc::Command {
+            video_look: true,
+            ..cmd
+        },
+        Err((why, error)) => return Reply::failed(why, error),
+    };
+    let answer = mynox_ipc::request(&cmd)
+        .and_then(|a| mynox_ipc::api::parse::<mynox_ipc::api::VideoAnswer>(&a));
+    match answer {
+        Ok(Ok(v)) if v.known => Reply {
+            heights: Some(v.heights),
+            sound: Some(v.sound),
+            ..Reply::done()
+        },
+        Ok(Ok(_)) => Reply::failed("refused", "the page's formats aren't known"),
+        Ok(Err(e)) => Reply::failed("refused", e.error),
+        Err(e) => Reply::failed("refused", e),
+    }
 }
 
 /// Why the extension left a download alone, from its notice's code.
@@ -1256,6 +1297,12 @@ mod tests {
         };
         let cmd = video_command(&odd, &rules, browser(&odd)).unwrap();
         assert_eq!(cmd.video_format, None);
+        // The panel opened: under its own key, so an older host (no `look`) opens nothing.
+        let m: Message = serde_json::from_str(r#"{"look":"https://tube.test/v"}"#).unwrap();
+        assert_eq!(
+            (m.look.as_str(), m.url.as_str(), m.video),
+            ("https://tube.test/v", "", false)
+        );
         // Never a page that isn't on the web.
         let local = Message {
             url: "file:///C:/x.html".into(),

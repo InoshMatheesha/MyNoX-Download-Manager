@@ -5,7 +5,44 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 
 ## [Unreleased]
 
+## [1.0.11] - 2026-12-28
+
 ### Fixed
+
+- **A YouTube video took minutes to look up, then failed ("yt-dlp took too long and was
+  stopped").** Some networks give a computer IPv6 that doesn't reach a site. A browser moves to IPv4
+  at once; yt-dlp waited 20 s at every connection, so a look-up of 8 s took over three minutes, past
+  the 90 s it gets. MyNoX now tries the site both ways first and keeps yt-dlp on IPv4 where only
+  that answers (not through a proxy or a chosen network adapter).
+- **The browser's Download video button offered qualities the video doesn't have** (4K on a 1440p
+  video). The panel shows the video's own: on YouTube at once, as its player lists them, elsewhere
+  as soon as MyNoX has looked the page up. 8K, 240p and 144p are there too when the video has them.
+- **1080p on an upright video (a Short) saved a smaller one.** Its 1080x1920 counted as 1920 lines.
+  Qualities are now named as sites name them, for wide films (1920x804) too.
+- **A format picked in the panel could open a second window to choose again.** When the look-up
+  fails, the download says why, with **Resume** to try again; the Download video window opens only
+  for a list, or a page without that format.
+- A format picked in the panel while MyNoX was hidden or minimized starts as soon as its look-up
+  ends, and cancelling it during the look-up keeps it from starting.
+
+### Changed
+
+- **The download window opens at the click.** It shows "Looking the page up..." and goes on to the
+  download by itself. The look-up already starts as the panel opens, so a format picked a few
+  seconds later downloads at once. The extension is 0.1.5: after updating, click **Reload** on the
+  browser's extensions page (or restart the browser).
+- **Updating, redesigned.** One window of one size from the check to the restart (it grew and moved
+  before): MyNoX's icon in a ring while it looks, the new version beside its notes, then the update
+  on a line of four steps, **Download**, **Verify**, **Install** and **Restart MyNoX**, with the
+  size, the speed and the time left. It moves on every frame instead of ten times a second, and
+  stands still when Windows' animations are off. The new version opens with what is new in it.
+- **Something is on screen for the whole update (Windows).** MyNoX used to vanish as soon as the
+  setup started, and came back seconds later. It now stays until the setup is ready; then a small
+  window of the setup's shows how far it is, until the new version's window is open. A setup that
+  can't run (the administrator's permission refused) is told in the update window, with **Retry**,
+  instead of leaving MyNoX closed.
+
+### Release tools
 
 - **Releases from a PC (`tools/installer/release.ps1`) are checked against the app's own release
   key.** 1.0.10 was first published with `SHA256SUMS.txt` signed by another key, so **Update now**

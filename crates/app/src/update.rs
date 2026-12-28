@@ -23,6 +23,10 @@ pub enum Next {
     /// Started by the window when it takes the result, so an update cancelled meanwhile starts
     /// nothing.
     Restart(Command),
+    /// The Windows setup, started by the window too: it asks MyNoX to close (/exit) once it is
+    /// ready to replace it, so MyNoX stays on screen until then, and is still here to say so
+    /// when the setup couldn't run.
+    Setup(Command),
     /// Handed to the system's package installer (a .deb or .rpm): MyNoX stays open.
     Opened,
 }
@@ -35,6 +39,46 @@ pub fn asset_for(install: Install, version: &str, assets: &[(String, String)]) -
         return None;
     }
     install.assets(version).into_iter().find(|n| has(n))
+}
+
+/// What the updated copy says once it runs: the version it came from and what is new. Written
+/// beside the update's files, taken by the new copy before it removes them.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct News {
+    /// The version this one replaced (empty: not known, an older MyNoX wrote nothing).
+    pub from: String,
+    pub version: String,
+    /// The release's notes, as published (Markdown).
+    pub notes: String,
+}
+
+const NEWS: &str = "whats-new.json";
+
+static UPDATED_NEWS: Mutex<Option<News>> = Mutex::new(None);
+
+/// This copy was started by an update: keep its news for the window ([`take_news`]). Called
+/// before [`tidy`] removes them.
+pub fn read_news() {
+    let news = folder()
+        .and_then(|d| std::fs::read_to_string(d.join(NEWS)).ok())
+        .and_then(|s| news_for(&s, crate::help::VERSION))
+        .unwrap_or_else(|| News {
+            version: crate::help::VERSION.to_owned(),
+            ..News::default()
+        });
+    *UPDATED_NEWS.lock().unwrap() = Some(news);
+}
+
+/// The news in `json`, when they are about `version` (the one running).
+fn news_for(json: &str, version: &str) -> Option<News> {
+    serde_json::from_str::<News>(json)
+        .ok()
+        .filter(|n| n.version == version)
+}
+
+/// What to say after an update, once.
+pub fn take_news() -> Option<News> {
+    UPDATED_NEWS.lock().unwrap().take()
 }
 
 /// Where update files are kept until the next start.
@@ -65,6 +109,7 @@ impl Job {
         install: Install,
         assets: Vec<(String, String)>,
         name: String,
+        news: News,
     ) -> Job {
         let progress = Arc::new(Progress::default());
         let slot = Arc::new(Mutex::new(None));
@@ -75,8 +120,6 @@ impl Job {
             installing.clone(),
             ctx.clone(),
         );
-        // Repaint while it runs, for the progress bar.
-        let ticker = ctx.clone();
         let net = crate::settings::own_net();
         let task = rt.spawn(async move {
             let fetched = match folder() {
@@ -89,17 +132,22 @@ impl Job {
                 Ok(file) => {
                     busy.store(true, Ordering::Release);
                     ctx.request_repaint();
-                    tokio::task::spawn_blocking(move || apply(install, &file))
-                        .await
-                        .map_err(|e| e.to_string())
-                        .and_then(|r| r)
+                    tokio::task::spawn_blocking(move || {
+                        // Without its news the new copy only says its version.
+                        if let (Some(dir), Ok(json)) = (folder(), serde_json::to_string(&news)) {
+                            let _ = std::fs::write(dir.join(NEWS), json);
+                        }
+                        apply(install, &file)
+                    })
+                    .await
+                    .map_err(|e| e.to_string())
+                    .and_then(|r| r)
                 }
                 Err(e) => Err(e),
             };
             *out.lock().unwrap() = Some(res);
             ctx.request_repaint();
         });
-        ticker.request_repaint_after(Duration::from_millis(200));
         Job {
             progress,
             slot,
@@ -154,7 +202,7 @@ fn apply(install: Install, file: &Path) -> Result<Next, String> {
                 "/NORESTART",
                 "/relaunch=1",
             ]);
-            Ok(Next::Restart(cmd))
+            Ok(Next::Setup(cmd))
         }
         // The portable .exe unpacks the new programs over this copy (its `data` stays), after
         // closing MyNoX (/exit), and starts it again (tools/installer/mynox-portable.iss).
@@ -167,7 +215,7 @@ fn apply(install: Install, file: &Path) -> Result<Next, String> {
                 "/relaunch=1",
             ]);
             cmd.arg(format!("/DIR={}", dir.display()));
-            Ok(Next::Restart(cmd))
+            Ok(Next::Setup(cmd))
         }
         Install::PlainZip => {
             let out = unpack_dir()?;
@@ -285,6 +333,21 @@ pub fn tidy() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The new copy tells only its own news: a file an update left that never got installed
+    /// (or a damaged one) says nothing.
+    #[test]
+    fn news_are_told_by_the_version_they_are_about() {
+        let news = News {
+            from: "1.0.0".into(),
+            version: "1.0.1".into(),
+            notes: "- Faster".into(),
+        };
+        let json = serde_json::to_string(&news).unwrap();
+        assert_eq!(news_for(&json, "1.0.1"), Some(news));
+        assert_eq!(news_for(&json, "1.0.2"), None);
+        assert_eq!(news_for("{", "1.0.1"), None);
+    }
 
     #[test]
     fn only_a_signed_release_with_this_copys_file_updates_it() {

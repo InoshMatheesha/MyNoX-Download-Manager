@@ -18,11 +18,18 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 /// The formats the browser's download button over a video offers in its panel
-/// (`Command::video_format`, extension/video.js): the best video, a video at most this many
-/// lines high (MP4), MP3 at 320 or 128 kbit/s, Opus, or the sound as the site has it.
-pub const VIDEO_FORMATS: [&str; 11] = [
-    "best", "2160", "1440", "1080", "720", "480", "360", "mp3-320", "mp3-128", "opus", "audio",
+/// (`Command::video_format`, extension/video.js): the best video, a video of at most this quality
+/// (MP4; of these the panel shows the ones the video has, `Command::video_look`), MP3 at 320 or
+/// 128 kbit/s, Opus, or the sound as the site has it.
+pub const VIDEO_FORMATS: [&str; 14] = [
+    "best", "4320", "2160", "1440", "1080", "720", "480", "360", "240", "144", "mp3-320",
+    "mp3-128", "opus", "audio",
 ];
+
+/// How long a request may wait for its answer: the app gives it on its next frame.
+const ANSWER_WAIT: Duration = Duration::from_secs(2);
+/// The same for `Command::video_look`, answered once the page is looked up.
+const LOOK_WAIT: Duration = Duration::from_secs(45);
 
 /// A request to the running app.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, schemars::JsonSchema)]
@@ -116,6 +123,10 @@ pub struct Command {
     /// The format picked in that button's panel ([`VIDEO_FORMATS`]): the video is looked up and
     /// downloaded at once in it, without the window; none (or another word): the window opens.
     pub video_format: Option<String>,
+    /// That panel opened over `video_page`: look the page up now, and answer which formats it has
+    /// ([`api::VideoAnswer`]). Opens nothing and adds nothing; a format picked next is downloaded
+    /// from this look-up.
+    pub video_look: bool,
     /// From that button's menu: never show it on this site (a host name) again.
     pub panel_hide_site: Option<String>,
     /// From the browser's right-click menu: the links of a page or a selection, offered in the
@@ -149,7 +160,20 @@ pub struct BrowserCookie {
 impl Command {
     /// Asks for an answer (a JSON line) rather than "ok".
     pub fn wants_reply(&self) -> bool {
-        self.query.is_some() || self.api.is_some() || self.action.is_some() || self.pair
+        self.query.is_some()
+            || self.api.is_some()
+            || self.action.is_some()
+            || self.pair
+            || self.video_look
+    }
+
+    /// How long the app may take to answer.
+    fn answer_wait(&self) -> Duration {
+        if self.video_look {
+            LOOK_WAIT
+        } else {
+            ANSWER_WAIT
+        }
     }
 }
 
@@ -382,7 +406,7 @@ fn exchange(cmd: &Command) -> Result<String, SendError> {
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, ep.port));
     let mut s = TcpStream::connect_timeout(&addr, Duration::from_millis(500))
         .map_err(|e| not_running(e.to_string()))?;
-    s.set_read_timeout(Some(Duration::from_secs(2))).ok();
+    s.set_read_timeout(Some(cmd.answer_wait())).ok();
     let line = serde_json::to_string(&Envelope {
         token: ep.token,
         cmd: cmd.clone(),
@@ -473,15 +497,14 @@ fn handle(conn: &TcpStream, token: &str, tx: &Sender<Incoming>, wake: &dyn Fn())
         Ok(env) if same_secret(&env.token, token) => {
             if env.cmd.wants_reply() {
                 // The app answers on its next frame (woken now); a stuck app means no answer.
+                let wait = env.cmd.answer_wait();
                 let (rtx, rrx) = std::sync::mpsc::sync_channel(1);
                 let _ = tx.send(Incoming {
                     cmd: env.cmd,
                     reply: Some(rtx),
                 });
                 wake();
-                let answer = rrx
-                    .recv_timeout(Duration::from_secs(2))
-                    .unwrap_or_else(|_| "timeout".into());
+                let answer = rrx.recv_timeout(wait).unwrap_or_else(|_| "timeout".into());
                 let _ = (&*conn).write_all(format!("{answer}\n").as_bytes());
                 return;
             }

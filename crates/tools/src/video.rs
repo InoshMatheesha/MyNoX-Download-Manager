@@ -539,10 +539,11 @@ struct Ran {
     failure: String,
 }
 
-/// Run yt-dlp with `ours` on the page looked up into `file`, following its progress with
+/// Run yt-dlp with `ours` on the page (`url`) looked up into `file`, following its progress with
 /// `meter`. None: stopped before or while it ran.
 fn run(
     exe: &Path,
+    url: &str,
     ours: &[String],
     file: &Path,
     progress: &Mutex<Progress>,
@@ -557,7 +558,7 @@ fn run(
             return Ok(None);
         }
         let spawned =
-            proc::ytdlp_info(exe, &[], ours, file).and_then(|cmd| proc::spawn(cmd, "yt-dlp"));
+            proc::ytdlp_info(exe, &[], ours, file, url).and_then(|cmd| proc::spawn(cmd, "yt-dlp"));
         match spawned {
             Ok(mut s) => {
                 let out = s.child.stdout.take().expect("piped");
@@ -791,7 +792,7 @@ fn attempt(
     let _cleanup = Remove(file.clone());
     let at_once = ours.iter().any(|a| a == "--concurrent-fragments");
     let mut meter = Meter::new(expected, at_once);
-    let ran = match run(exe, ours, &file, progress, child, Some(&mut meter)) {
+    let ran = match run(exe, url, ours, &file, progress, child, Some(&mut meter)) {
         Ok(Some(r)) => r,
         Ok(None) => return Attempt::Stopped,
         Err(e) => return failed(e, rerouted),
@@ -842,7 +843,7 @@ fn attempt(
             return Attempt::Done(video, Vec::new(), quality);
         }
         let codes: Vec<String> = refused.iter().map(|(c, _)| c.clone()).collect();
-        match run(exe, &r.args(&codes), &file, progress, child, None) {
+        match run(exe, url, &r.args(&codes), &file, progress, child, None) {
             Ok(Some(again)) if again.status.as_ref().is_ok_and(|s| s.success()) => {
                 still = subtitle_failures(&again.warnings);
             }

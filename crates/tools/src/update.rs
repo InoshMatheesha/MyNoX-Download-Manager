@@ -4,7 +4,7 @@
 //! in place is the app's (`crates/app/src/update.rs`): it has to close itself to do it.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use crate::{Error, signed_by_mynox, sum_for};
 
@@ -171,6 +171,8 @@ pub fn app_bundle(exe: &Path) -> Option<PathBuf> {
 pub struct Progress {
     pub got: AtomicU64,
     pub total: AtomicU64,
+    /// Every byte is here: the file is being checked against the signed list.
+    pub checking: AtomicBool,
 }
 
 impl Progress {

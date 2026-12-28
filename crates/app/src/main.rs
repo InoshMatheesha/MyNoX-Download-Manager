@@ -66,6 +66,7 @@ mod tray;
 #[cfg(unix)]
 mod unix;
 mod update;
+mod updatewin;
 mod videodlg;
 mod wake;
 mod whereis;
@@ -346,6 +347,10 @@ fn app() -> eframe::Result {
     #[cfg(target_os = "linux")]
     unix::prepare_file_icons();
     // What an earlier update set aside (old programs, a Mac's old app, downloaded files).
+    // Its news first: they are among those files.
+    if after_update {
+        update::read_news();
+    }
     update::tidy();
     // The command channel opens now, before the window: the browser's host that started MyNoX
     // waits for it, and what arrives meanwhile is handled at the first frame. Without it the
