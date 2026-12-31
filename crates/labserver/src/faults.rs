@@ -9,6 +9,10 @@ pub struct Faults {
     /// Per-response speed cap, bytes/s.
     #[serde(deserialize_with = "size_opt")]
     pub rate: Option<u64>,
+    /// Speed cap for all of the server's responses together, bytes/s, shared evenly by the ones
+    /// under way: the user's own line, which more connections don't make faster.
+    #[serde(deserialize_with = "size_opt")]
+    pub line_rate: Option<u64>,
     /// Every Nth request is throttled to `slow_rate` (simulates one slow connection).
     pub slow_every: Option<u64>,
     #[serde(deserialize_with = "size_opt")]
@@ -80,6 +84,7 @@ impl Faults {
     pub fn overridden_by(&self, over: &Faults) -> Faults {
         Faults {
             rate: over.rate.or(self.rate),
+            line_rate: over.line_rate.or(self.line_rate),
             slow_every: over.slow_every.or(self.slow_every),
             slow_rate: over.slow_rate.or(self.slow_rate),
             max_conns: over.max_conns.or(self.max_conns),

@@ -50,7 +50,15 @@ const FLUSH_HOLD_MAX: usize = 256 << 20;
 /// `SHED_LEFT` of work left at its own pace, reconnects. A slow TCP path (or a slow server
 /// slot) rarely survives a new request, and otherwise every free connection can end up stuck
 /// on one (measured: 14 s instead of ~2 s for 32 MiB when every third request was slow).
+/// While all of them together keep the line busy, each is held to its share of it instead
+/// ([`shed_mark`]): eight connections on a line one alone can fill are each eight times slower
+/// than that one was, and reconnecting them only empties the line.
 const SHED_GRACE: Duration = Duration::from_secs(2);
+/// A connection that reconnected and is no faster waits twice as long before the next time, up
+/// to `SHED_GRACE` doubled this many times (32 s): it isn't the path that is slow then.
+const SHED_BACKOFF: u32 = 4;
+/// The whole download's speed is read over windows of at least this long ([`Pace`]).
+const PACE_WINDOW: Duration = Duration::from_millis(500);
 const SHED_RATIO: u64 = 4;
 const SHED_LEFT: Duration = Duration::from_secs(2);
 /// A download starts with one connection per this many bytes (at most `max_connections`).
@@ -1040,6 +1048,7 @@ impl Download {
             planner: Mutex::new(None),
             limiter: Limiter::new(None),
             best_speed: Default::default(),
+            pace: Mutex::new(Pace::new(std::time::Instant::now())),
             flushing: Default::default(),
             held: Default::default(),
         });
@@ -1115,6 +1124,37 @@ pub async fn fetch(
     dl.wait().await
 }
 
+/// The speed of a whole download, every connection together, over windows of `PACE_WINDOW`.
+struct Pace {
+    since: std::time::Instant,
+    /// Received since then.
+    bytes: u64,
+    /// Bytes/s over the last whole window, and over the best one.
+    now: u64,
+    peak: u64,
+}
+
+impl Pace {
+    fn new(at: std::time::Instant) -> Self {
+        Pace {
+            since: at,
+            bytes: 0,
+            now: 0,
+            peak: 0,
+        }
+    }
+
+    fn received(&mut self, n: u64, at: std::time::Instant) {
+        self.bytes += n;
+        let took = at.saturating_duration_since(self.since);
+        if took >= PACE_WINDOW {
+            self.now = (self.bytes as f64 / took.as_secs_f64()) as u64;
+            self.peak = self.peak.max(self.now);
+            (self.since, self.bytes) = (at, 0);
+        }
+    }
+}
+
 struct Shared {
     view: Mutex<Snapshot>,
     /// What the download's client learnt of its server (#140); the look's when it went on
@@ -1125,6 +1165,8 @@ struct Shared {
     /// The best speed one connection of this download sustained (≥ 1 s), bytes/s: what a good
     /// connection to this server does, the yardstick for shedding.
     best_speed: std::sync::atomic::AtomicU64,
+    /// All the connections' speed together, the other half of that yardstick.
+    pace: Mutex<Pace>,
     /// The resume save is flushing the part file to the disk right now (`save_state`): the
     /// connections hold what they receive (`hold_cap`).
     flushing: std::sync::atomic::AtomicBool,
@@ -2929,6 +2971,8 @@ async fn worker(ctx: Arc<Ctx>, id: WorkerId, mut first: Option<Body>) -> Result<
     let mut failures = 0u32;
     // Bytes this connection had received at its last failure: progress since resets the budget.
     let mut at_last_failure = 0u64;
+    // Times in a row this connection was slow and reconnected (`SHED_BACKOFF`).
+    let mut sheds = 0u32;
     loop {
         if ctx.cancel.is_cancelled() {
             return Err(Error::Cancelled);
@@ -2970,12 +3014,16 @@ async fn worker(ctx: Arc<Ctx>, id: WorkerId, mut first: Option<Body>) -> Result<
             None => request(&ctx, &target, a.from - overlap, a.to).await,
         };
         let result = match result {
-            Ok(body) => receive(&ctx, id, body, a.from, a.to, overlap, whole).await,
+            Ok(body) => {
+                let patience = SHED_GRACE * 2u32.pow(sheds.min(SHED_BACKOFF));
+                receive(&ctx, id, body, a.from, a.to, overlap, whole, patience).await
+            }
             Err(e) => Err(e),
         };
         match result {
             Ok(Some(end)) => {
                 failures = 0;
+                sheds = 0;
                 after = Some(end);
             }
             Ok(None) => {
@@ -3001,6 +3049,7 @@ async fn worker(ctx: Arc<Ctx>, id: WorkerId, mut first: Option<Body>) -> Result<
                 }
                 // Shed: reconnect at once for the rest of the segment (not a failure).
                 if matches!(e, Error::SlowConnection) {
+                    sheds += 1;
                     ctx.shared.event(format!("Connection {}: {e}", id + 1));
                     continue;
                 }
@@ -3365,6 +3414,7 @@ fn expects_web_page(dest: &Path, content_type: Option<&str>) -> bool {
 ///
 /// Every chunk is claimed from the planner as soon as it arrives (not when the buffer is
 /// flushed), so a split can never fall inside data this connection has already received.
+#[allow(clippy::too_many_arguments)]
 async fn receive(
     ctx: &Ctx,
     id: WorkerId,
@@ -3373,6 +3423,7 @@ async fn receive(
     to: u64,
     mut verify: u64,
     whole: bool,
+    patience: Duration,
 ) -> Result<Option<u64>, Error> {
     ctx.shared.conn(id, |c| c.status = ConnStatus::Receiving);
     // Written and committed up to `pos`; `buf` holds claimed bytes not yet written.
@@ -3477,13 +3528,18 @@ async fn receive(
                 buf.extend_from_slice(&chunk[..n as usize]);
                 ctx.shared.held.fetch_add(n, Ordering::Relaxed);
                 received += n;
+                ctx.shared
+                    .pace
+                    .lock()
+                    .unwrap()
+                    .received(n, std::time::Instant::now());
                 if checked.elapsed() >= Duration::from_millis(500) {
                     checked = std::time::Instant::now();
                     let on_net = started.elapsed().saturating_sub(on_disk);
                     let speed = (received as f64 / on_net.as_secs_f64()) as u64;
                     ctx.shared.conn(id, |c| c.speed = speed);
                     note_best(ctx, received, on_net);
-                    if should_shed(ctx, id, speed, on_net, pos + buf.len() as u64) {
+                    if on_net >= patience && should_shed(ctx, id, speed, pos + buf.len() as u64) {
                         flush(ctx, id, &mut pos, &mut buf).await?;
                         return Err(Error::SlowConnection);
                     }
@@ -3541,19 +3597,42 @@ fn note_best(ctx: &Ctx, received: u64, on_net: Duration) {
     }
 }
 
-/// Whether connection `id` (at `speed` for `elapsed` on this response, next byte `at`) should
-/// reconnect: far slower than the best a connection of this download sustained (comparing
-/// with the others fails once they are all stuck on slow paths), with a lot left at its pace.
-/// Never while a speed limit makes connections slow on purpose.
-fn should_shed(ctx: &Ctx, id: WorkerId, speed: u64, elapsed: Duration, at: u64) -> bool {
+/// The speed a connection is measured against. `best`: the best one connection sustained;
+/// `now` and `peak`: the whole download's speed, now and at its best; `connections`: how many
+/// are receiving.
+///
+/// While they keep the line busy (at least half of what one connection was seen to do), a
+/// connection's share of what they get now: on a line they fill, each is slow for the others'
+/// sake, and a new request gets it nothing. Otherwise `best`: they may all be stuck on slow
+/// paths, which comparing them with each other doesn't show. A short answer already waiting in
+/// the socket's buffer reads far faster than any line, so `best` counts up to `peak` only.
+fn shed_mark(best: u64, now: u64, peak: u64, connections: u64) -> u64 {
+    let best = best.min(peak);
+    if now.saturating_mul(2) >= best {
+        now / connections.max(1)
+    } else {
+        best
+    }
+}
+
+/// Whether connection `id` (at `speed` on this response, next byte `at`) should reconnect: far
+/// slower than it could be ([`shed_mark`]), with a lot left at its pace. Never while a speed
+/// limit makes connections slow on purpose.
+fn should_shed(ctx: &Ctx, id: WorkerId, speed: u64, at: u64) -> bool {
     let limited = ctx.shared.limiter.get().is_some()
         || ctx.opts.global.as_ref().is_some_and(|g| g.get().is_some());
-    if !ctx.opts.shed_slow || limited || elapsed < SHED_GRACE {
+    if !ctx.opts.shed_slow || limited {
         return false;
     }
     let best = ctx.shared.best_speed.load(Ordering::Relaxed);
-    let left = ctx.shared.with_planner(|p| p.room(id, at)).unwrap_or(0);
-    speed.saturating_mul(SHED_RATIO) < best
+    let (now, peak) = {
+        let p = ctx.shared.pace.lock().unwrap();
+        (p.now, p.peak)
+    };
+    let (left, receiving) = ctx
+        .shared
+        .with_planner(|p| (p.room(id, at).unwrap_or(0), p.receiving_workers()));
+    speed.saturating_mul(SHED_RATIO) < shed_mark(best, now, peak, receiving as u64)
         && left as f64 / speed.max(1) as f64 > SHED_LEFT.as_secs_f64()
 }
 
@@ -3836,6 +3915,36 @@ mod tests {
             !msg.contains("127.0.0.1") && !msg.contains("os error"),
             "{msg}"
         );
+    }
+
+    /// Eight connections on a line that one alone fills aren't slow; one crawling beside seven
+    /// good ones is, and so are all of them once they crawl together.
+    #[test]
+    fn a_connection_is_slow_only_when_a_new_one_would_be_faster() {
+        const M: u64 = 1_000_000;
+        let slow = |speed: u64, mark: u64| speed * SHED_RATIO < mark;
+        // One had the line (36 MB/s) to itself, then eight share it.
+        assert!(!slow(9 * M / 2, shed_mark(36 * M, 36 * M, 36 * M, 8)));
+        // A piece read from the socket's buffer at 900 MB/s says nothing about the line.
+        assert!(!slow(9 * M / 2, shed_mark(900 * M, 36 * M, 36 * M, 8)));
+        // Servers that give each connection 8 MB/s: one stuck at 1 KB/s stands out.
+        assert!(slow(1_000, shed_mark(8 * M, 56 * M, 56 * M, 8)));
+        // All of them stuck: the best one ever seen says so.
+        assert!(slow(1_000, shed_mark(8 * M, 8_000, 56 * M, 8)));
+        // Nothing known yet.
+        assert!(!slow(1_000, shed_mark(0, 0, 0, 1)));
+    }
+
+    #[test]
+    fn the_whole_downloads_pace_is_read_over_windows() {
+        let t = std::time::Instant::now();
+        let mut p = Pace::new(t);
+        p.received(1_000_000, t + Duration::from_millis(100));
+        assert_eq!((p.now, p.peak), (0, 0), "a burst isn't a speed");
+        p.received(1_000_000, t + Duration::from_millis(1000));
+        assert_eq!((p.now, p.peak), (2_000_000, 2_000_000));
+        p.received(500_000, t + Duration::from_millis(2000));
+        assert_eq!((p.now, p.peak), (500_000, 2_000_000));
     }
 
     #[test]

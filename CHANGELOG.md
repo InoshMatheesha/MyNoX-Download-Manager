@@ -5,6 +5,29 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 
 ## [Unreleased]
 
+## [1.0.12] - 2027-01-01
+
+### Fixed
+
+- **Downloads slowed down by MyNoX's own reconnecting.** A connection much slower than the best
+  one is reconnected, but the best was what one connection reached with the line to itself. Next
+  to that, eight sharing the same line all looked too slow, and MyNoX cut and reopened good
+  connections every 2 seconds for the whole download ("much slower than the other connections;
+  reconnecting", dozens of times in a download's log). While the connections together keep the
+  line busy, each is now measured against its share of it, a short burst no longer counts as a
+  speed, and one that is no faster after reconnecting is left alone for longer each time. A
+  connection that is really stuck is still replaced. On the test server's shared line (64 MB):
+  13 needless reconnects before, none now, and 14.5 s instead of 18.8 s.
+
+- **The command line's `video-get` and `gallery-get` with a relative folder** (`-o videos`) saved
+  into the temporary folder instead (since 1.0.8).
+
+### Changed
+
+- **YouTube videos come down over several connections**, as many as Options → Connection says, so
+  one slow connection no longer sets the whole video's speed. (On a line one connection already
+  fills, the speed is the same.) If YouTube refuses that, the download goes on over one, as before.
+
 ## [1.0.11] - 2026-12-28
 
 ### Fixed

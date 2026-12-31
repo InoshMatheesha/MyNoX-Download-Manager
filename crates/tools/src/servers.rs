@@ -299,9 +299,108 @@ pub fn reroute(
     Rerouted { swaps, left_out }
 }
 
+/// The size of a piece of a YouTube file: its servers slow down answers longer than about 10 MB
+/// (yt-dlp's own `http_chunk_size` for them).
+const PIECE: u64 = 10 << 20;
+/// The most pieces listed for a page, every format together: each is a link of about 1 KB in the
+/// file yt-dlp reads. Past it (many hours of video) the files stay whole.
+const PIECES_MAX: u64 = 8_000;
+
+/// YouTube's plain files listed as pieces, so that yt-dlp fetches several at once
+/// (`--concurrent-fragments`): it takes a plain file over one connection, and a video then went
+/// only as fast as that one did. The piece is asked for in the link (`&range=`), as the site's
+/// player does. Returns whether any was.
+pub fn in_pieces(info: &mut Value) -> bool {
+    let Some(Value::Array(formats)) = info.get_mut("formats") else {
+        return false;
+    };
+    let file = |f: &Value| -> Option<(String, u64)> {
+        if f.get("protocol")?.as_str()? != "https" || f.get("fragments").is_some() {
+            return None;
+        }
+        let size = f.get("filesize")?.as_u64().filter(|s| *s > PIECE)?;
+        let link = f.get("url")?.as_str()?;
+        let u = Url::parse(link).ok()?;
+        let ours = u.host_str()?.ends_with(".googlevideo.com")
+            && u.path() == "/videoplayback"
+            && u.query().is_some()
+            && !u.query_pairs().any(|(k, _)| k == "range");
+        ours.then(|| (link.to_owned(), size))
+    };
+    let files: Vec<Option<(String, u64)>> = formats.iter().map(file).collect();
+    let pieces: u64 = files.iter().flatten().map(|(_, s)| s.div_ceil(PIECE)).sum();
+    if pieces == 0 || pieces > PIECES_MAX {
+        return false;
+    }
+    for (f, file) in formats.iter_mut().zip(files) {
+        let (Some(o), Some((link, size))) = (f.as_object_mut(), file) else {
+            continue;
+        };
+        let list: Vec<Value> = (0..size.div_ceil(PIECE))
+            .map(|i| {
+                let last = ((i + 1) * PIECE).min(size) - 1;
+                serde_json::json!({ "url": format!("{link}&range={}-{last}", i * PIECE) })
+            })
+            .collect();
+        o.insert("fragments".into(), Value::Array(list));
+        o.insert("protocol".into(), "http_dash_segments".into());
+        o.remove("downloader_options");
+    }
+    // yt-dlp chooses again from `formats`; its earlier choice would still name whole files.
+    if let Some(o) = info.as_object_mut() {
+        o.remove("requested_formats");
+        o.remove("requested_downloads");
+    }
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every byte of the file is in exactly one piece; small files, other sites' and streams
+    /// already in pieces stay as they are.
+    #[test]
+    fn youtubes_files_are_listed_in_pieces() {
+        let link = "https://rr1---sn-a.googlevideo.com/videoplayback?expire=1&itag=299";
+        let size = 2 * PIECE + 5;
+        let mut v = serde_json::json!({
+            "formats": [
+                { "format_id": "299", "protocol": "https", "url": link, "filesize": size,
+                  "downloader_options": { "http_chunk_size": PIECE } },
+                { "format_id": "139", "protocol": "https", "url": link, "filesize": 1000 },
+                { "format_id": "x", "protocol": "https", "url": "https://a.test/v.mp4?a=1",
+                  "filesize": size },
+                { "format_id": "616", "protocol": "m3u8_native",
+                  "url": "https://manifest.googlevideo.com/api/manifest/hls" }
+            ],
+            "requested_formats": [{ "url": link }]
+        });
+        let before = v.clone();
+        assert!(in_pieces(&mut v));
+        let ranges: Vec<&str> = v["formats"][0]["fragments"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| p["url"].as_str().unwrap().split_once("&range=").unwrap().1)
+            .collect();
+        assert_eq!(
+            ranges,
+            ["0-10485759", "10485760-20971519", "20971520-20971524"]
+        );
+        assert_eq!(v["formats"][0]["protocol"], "http_dash_segments");
+        assert!(v["formats"][0].get("downloader_options").is_none());
+        for i in 1..4 {
+            assert_eq!(v["formats"][i], before["formats"][i]);
+        }
+        assert!(v.get("requested_formats").is_none());
+        // Nothing to do twice, nor for a list that would be too long.
+        assert!(!in_pieces(&mut v));
+        let mut long = before.clone();
+        long["formats"][0]["filesize"] = (PIECE * (PIECES_MAX + 1)).into();
+        assert!(!in_pieces(&mut long));
+        assert_eq!(long["requested_formats"], before["requested_formats"]);
+    }
 
     const DEAD: &str = "rr1---sn-u0opnpxuxa-u0oz.googlevideo.com";
     const ALT: &str = "rr1---sn-hpa7znsz.googlevideo.com";

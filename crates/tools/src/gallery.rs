@@ -300,6 +300,8 @@ impl GalleryJob {
         ask: &Ask,
         browser: &FromBrowser,
     ) -> Result<GalleryJob, ProcError> {
+        // Whole: gallery-dl runs in a folder of its own (`proc::spawn`).
+        let folder = &std::path::absolute(folder).unwrap_or_else(|_| folder.to_owned());
         let mut ours: Vec<String> = vec![
             // The files right in `folder` (the gallery's own), not in subfolders of the site's.
             "--directory".into(),

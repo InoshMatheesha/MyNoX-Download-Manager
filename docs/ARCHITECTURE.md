@@ -16,7 +16,7 @@ How MyNoX Download Manager's pieces fit together.
 | `crates/debrid` | `mynox-debrid` | Debrid accounts (#44): the services' official APIs (Real-Debrid, AllDebrid, Premiumize) turn a file host's link into a direct one the engine downloads |
 | `crates/extract` | `mynox-extract` | Archive extraction (#37): zip, tar, gz and xz in process; 7z and RAR through an installed 7-Zip, run as its own program |
 | `crates/geo` | `mynox-geo` | Where a download's server is (#140): an IP-to-country range table built from DB-IP's Lite data (`tools/geo/build.py`), looked up on this computer only, and the countries' flags |
-| `crates/tools` | `mynox-tools` | Video pages through yt-dlp and ffmpeg, image galleries through gallery-dl (run as separate programs); while a network adapter is chosen, their connections go through a proxy of MyNoX's on 127.0.0.1 that binds them to it (`relay.rs`); a site whose IPv6 doesn't answer is found first, and yt-dlp kept on IPv4 for it (`family.rs`) |
+| `crates/tools` | `mynox-tools` | Video pages through yt-dlp and ffmpeg, image galleries through gallery-dl (run as separate programs); while a network adapter is chosen, their connections go through a proxy of MyNoX's on 127.0.0.1 that binds them to it (`relay.rs`); a site whose IPv6 doesn't answer is found first, and yt-dlp kept on IPv4 for it (`family.rs`); YouTube's files are given to yt-dlp in 10 MB pieces, fetched several at once (`servers.rs`) |
 | `crates/crash` | `mynox-crash` | Crash and freeze reports: the monitor process, out-of-process minidumps, symbolicated stacks, the report's text and the release logs ([crash-reports.md](crash-reports.md)) |
 | `crates/torrent` | `mynox-torrent` | BitTorrent and magnet links through librqbit |
 | `crates/labserver` | `mynox-labserver` | An HTTP Range server with a request log and fault injection, and an FTP/FTPS server with its own faults, for tests and benchmarks |
@@ -34,8 +34,9 @@ Download
  ├─ probe()              size, resumable?, validators (ETag / Last-Modified), file name
  ├─ Planner (pure)       segment table: when a connection is free, the largest remaining
  │                       part is split in half (planner.rs, tested by random simulation)
- ├─ Worker × N           one HTTP/1.1 connection each, reused across segments; slow ones
- │                       are dropped and their part re-split
+ ├─ Worker × N           one HTTP/1.1 connection each, reused across segments; one far
+ │                       slower than its share of the line (than the best one seen, when
+ │                       they are all slow) reconnects
  │    └─ writes at its offset into <name>.mynox.part (created sparse)
  ├─ HostLimits           learns how many connections each server accepts
  ├─ Limiter (shared)     per-download and global token buckets

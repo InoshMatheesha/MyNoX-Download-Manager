@@ -212,9 +212,21 @@ pub(crate) struct Shared {
     /// The fake Drive's virus-scan pages' `uuid`s handed out (`drive`).
     pub(crate) drive_uuids: Mutex<HashSet<String>>,
     files: Option<std::path::PathBuf>,
+    /// When the line is free again for the next bytes (`line_rate`).
+    line_free: Mutex<Instant>,
 }
 
 impl Shared {
+    /// Waits for `n` bytes' turn on a line of `rate` bytes/s that every response shares.
+    async fn line_turn(&self, n: u64, rate: u64) {
+        let turn = {
+            let mut free = self.line_free.lock().unwrap();
+            *free = (*free).max(Instant::now()) + Duration::from_secs_f64(n as f64 / rate as f64);
+            *free
+        };
+        tokio::time::sleep_until(turn.into()).await;
+    }
+
     fn ms(&self) -> u64 {
         self.started.elapsed().as_millis() as u64
     }
@@ -329,6 +341,7 @@ impl LabServer {
             on_log: cfg.on_log,
             drive_uuids: Mutex::default(),
             files: cfg.files,
+            line_free: Mutex::new(Instant::now()),
         });
         // Routes answered from memory, logged by `log_simple`.
         let simple = Router::new()
@@ -535,6 +548,7 @@ GET|HEAD /gen/{size}[/{name}]?seed=N&<file params>&<faults>   size: 12345, 64K, 
     rate=SIZE slow_every=N slow_rate=SIZE max_conns=N drop_after=SIZE drop_every=N
     fail_every=N fail_first=N no_range=1 no_range_every=N html=1 etag_change_every=N
     etag=weak|per-request|none latency_ms=N range_latency_ms=N (only requests with a Range)
+    line_rate=SIZE   one cap for all answers together, shared by them (the user's own line)
     range_rate=SIZE  the rate of answers to requests with a Range (instead of rate)
     stall_at=SIZE  never send the file's byte at that offset: a response stops there and waits
                    (until the server's faults change, from a test; a URL's own value stays)
@@ -1232,6 +1246,7 @@ pub(crate) async fn serve(
         pos: start,
         end,
         rate,
+        line_rate: f.line_rate.filter(|r| *r > 0),
         drop_at,
         // A URL's own stall stays; the server's is lifted with `set_faults`.
         stall_at: f.stall_at.filter(|at| (start..end).contains(at)),
@@ -1368,6 +1383,7 @@ struct Transfer {
     pos: u64,
     end: u64,
     rate: Option<u64>,
+    line_rate: Option<u64>,
     drop_at: Option<u64>,
     /// The file offset this response stops at (`stall_at`), and whether `set_faults` can lift it.
     stall_at: Option<u64>,
@@ -1411,6 +1427,10 @@ impl Transfer {
             }
             if let Some(d) = t.drop_at {
                 n = n.min(d - t.sent);
+            }
+            if let Some(r) = t.line_rate {
+                n = n.min(16 << 10);
+                t.shared.line_turn(n, r).await;
             }
             let mut buf = vec![0u8; n as usize];
             content::fill(t.seed, t.pos, &mut buf);

@@ -1,6 +1,7 @@
 //! End-to-end: the engine downloads from a labserver (with faults) and the file is verified
 //! byte for byte against the generator.
 
+use mynox_engine::download::State;
 use mynox_engine::{Destination, Download, Options, Request};
 use mynox_labserver::{Config, Faults, LabServer, LogEntry, content};
 
@@ -471,6 +472,36 @@ async fn slow_connections_reconnect_instead_of_holding_the_end() {
         slow.iter().all(|(ms, ..)| *ms < 20_000),
         "a slow request held its piece (ms, sent, asked): {slow:?}"
     );
+}
+
+/// Connections that are slow only because they share the user's line are left alone. The first
+/// one had the line to itself for a moment, and next to that each of eight looked four times too
+/// slow: they were all cut and reconnected every 2 s, for the whole download.
+#[tokio::test]
+async fn connections_sharing_a_full_line_are_not_reconnected() {
+    let s = server("line_rate=8M&range_latency_ms=1200").await;
+    let dir = tempfile::tempdir().unwrap();
+    let req = Request {
+        url: s.url("/gen/64M/line.bin?seed=33").parse().unwrap(),
+        headers: Default::default(),
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let dl = Download::start(req, fast_opts());
+    let events = loop {
+        let now = dl.snapshot();
+        if !matches!(now.state, State::Probing | State::Downloading) {
+            break now.events;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    };
+    assert_eq!(dl.wait().await.expect("it succeeds").size, 64 << 20);
+    let cut: Vec<_> = events
+        .iter()
+        .filter(|e| e.text.contains("much slower"))
+        .map(|e| &e.text)
+        .collect();
+    // 13 before; a starved machine may really hold one or two up.
+    assert!(cut.len() <= 3, "{} cut: {cut:?}", cut.len());
 }
 
 #[tokio::test]

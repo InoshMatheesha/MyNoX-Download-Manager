@@ -264,6 +264,17 @@ enum Attempt {
     },
 }
 
+/// Whether YouTube's files are fetched in pieces, several at once ([`servers::in_pieces`]).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Pieces {
+    /// Where there are any.
+    Try,
+    /// This run did.
+    Used,
+    /// It failed that way: whole files, over one connection.
+    No,
+}
+
 /// End yt-dlp and everything it started (#79): whenever the download is given up, nothing may
 /// go on downloading unseen (Windows: its job, the launcher's child and ffmpeg with it).
 fn end(child: &Child) {
@@ -310,7 +321,8 @@ fn relaxed(selector: &str) -> Option<String> {
 /// - the chosen quality not offered at all (left out by the move, #94) falls back to the nearest
 ///   one below it, said in the log; never the whole download's failure while another quality
 ///   is there;
-/// - no video left at all after the move: once more on the page's own servers, unmoved.
+/// - no video left at all after the move: once more on the page's own servers, unmoved;
+/// - a YouTube file fetched in pieces ([`Pieces`]): once more as whole files.
 ///
 /// Whenever it is given up, yt-dlp's whole job is ended (#79).
 #[allow(clippy::too_many_arguments)]
@@ -330,8 +342,9 @@ fn supervise(
     let mut looked_again = false;
     let mut relaxed_to: Option<String> = None;
     let mut reroute = true;
+    let mut pieces = Pieces::Try;
     let mut last = String::from("yt-dlp stopped");
-    for _ in 0..5 {
+    for _ in 0..6 {
         // The window's look-up serves the first run only: every later one asks afresh.
         match attempt(
             exe,
@@ -345,6 +358,7 @@ fn supervise(
             &dead,
             reroute,
             page.take(),
+            &mut pieces,
         ) {
             Attempt::Stopped => return,
             Attempt::Done(f, problems, quality) => {
@@ -413,6 +427,12 @@ fn supervise(
                 } else if rerouted && !looked_again {
                     looked_again = true;
                     note(progress, format!("{error}; looking the page up again"));
+                } else if pieces == Pieces::Used {
+                    pieces = Pieces::No;
+                    note(
+                        progress,
+                        format!("{error}; trying again over one connection"),
+                    );
                 } else {
                     last = error;
                     break;
@@ -741,6 +761,7 @@ fn attempt(
     dead: &std::collections::BTreeSet<String>,
     reroute: bool,
     page: Option<Arc<serde_json::Value>>,
+    pieces: &mut Pieces,
 ) -> Attempt {
     let failed = |error: String, rerouted: bool| Attempt::Failed { error, rerouted };
     let looked = match page {
@@ -785,12 +806,22 @@ fn attempt(
         );
     }
     let rerouted = !changed.is_empty();
+    let at_once = ours.iter().any(|a| a == "--concurrent-fragments");
+    let mut ours = ours.to_vec();
+    if *pieces != Pieces::No {
+        *pieces = Pieces::Try;
+        if at_once && servers::in_pieces(&mut info) {
+            *pieces = Pieces::Used;
+            // yt-dlp leaves out a piece it can't get and goes on: a hole in the video.
+            ours.push("--abort-on-unavailable-fragments".into());
+        }
+    }
+    let ours = ours.as_slice();
     let file = info_file();
     if let Err(e) = std::fs::write(&file, info.to_string()) {
         return failed(format!("Cannot write the video information: {e}"), rerouted);
     }
     let _cleanup = Remove(file.clone());
-    let at_once = ours.iter().any(|a| a == "--concurrent-fragments");
     let mut meter = Meter::new(expected, at_once);
     let ran = match run(exe, url, ours, &file, progress, child, Some(&mut meter)) {
         Ok(Some(r)) => r,
@@ -914,7 +945,8 @@ fn template_text(s: &str) -> String {
 
 /// yt-dlp's speed: at most `rate` bytes/s; a stream in pieces (HLS, DASH) `fragments` pieces at
 /// once, as a file comes down over several connections (Options → Connection, #531). yt-dlp uses
-/// that for such streams only (a plain file stays one connection), and its limit holds for each
+/// that for such streams only (a plain file stays one connection, but YouTube's, which are given
+/// to it in pieces: [`servers::in_pieces`]), and its limit holds for each
 /// piece, not for them together: with a limit, one piece at a time, so the limit stays the
 /// download's, whatever the format turns out to be.
 pub fn pace_args(rate: Option<u64>, fragments: u32) -> Vec<String> {
@@ -958,6 +990,9 @@ impl VideoJob {
         page: Option<Arc<serde_json::Value>>,
     ) -> Result<VideoJob, ProcError> {
         proc::safe(url)?;
+        // Whole: yt-dlp runs in a folder of its own (`proc::spawn`), where a relative one would be
+        // another.
+        let dir = std::path::absolute(dir).unwrap_or_else(|_| dir.to_owned());
         let output = dir.join(format!("{}.%(ext)s", template_text(stem)));
         // An MP3, Opus or FLAC choice (#32, #70): the best sound, converted by ffmpeg.
         let convert = crate::resolve::audio_conversion(selector);

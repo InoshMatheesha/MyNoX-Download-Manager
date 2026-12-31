@@ -124,7 +124,7 @@ enum Cmd {
         #[arg(long)]
         embed_subs: bool,
         /// A stream in pieces (HLS, DASH): this many pieces at once (1 to 128), as `get`'s
-        /// connections; a plain file is one connection whatever this says.
+        /// connections; a plain file is one connection, except YouTube's.
         #[arg(short, long, default_value_t = Options::default().max_connections,
               value_parser = clap::value_parser!(u32).range(1..=MAX_CONNECTIONS_UNLOCKED as i64))]
         connections: u32,
@@ -156,7 +156,7 @@ enum Cmd {
         #[arg(short, long, default_value = ".")]
         output: PathBuf,
         /// A stream in pieces (HLS, DASH): this many pieces at once (1 to 128), as `get`'s
-        /// connections; a plain file is one connection whatever this says.
+        /// connections; a plain file is one connection, except YouTube's.
         #[arg(short, long, default_value_t = Options::default().max_connections,
               value_parser = clap::value_parser!(u32).range(1..=MAX_CONNECTIONS_UNLOCKED as i64))]
         connections: u32,

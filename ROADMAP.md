@@ -6,6 +6,11 @@ are in [CHANGELOG.md](CHANGELOG.md). Ideas and bug reports are welcome in
 
 ✅ done · 🔄 being built · 📋 planned
 
+## Version 1.0.12
+
+- ✅ No more needless reconnecting while the connections share a full line
+- ✅ YouTube videos over several connections at once
+
 ## Version 1.0.11
 
 - ✅ Video look-ups in seconds on networks whose IPv6 doesn't reach the site (YouTube)
